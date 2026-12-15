@@ -53,12 +53,20 @@ async function authenticateLocally(
   isSignUp = false
 ): Promise<{ user?: User; error: string | null }> {
   const normalized = email.trim().toLowerCase();
-  if (!normalized || !password) return { error: "Email and password are required" };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+    return { error: "Please enter a valid email address" };
+  }
+  if (!password || password.length < 6) {
+    return { error: "Password must be at least 6 characters" };
+  }
   const accounts = readLocalStore<Record<string, LocalAccountRecord>>(LOCAL_ACCOUNTS_KEY, {});
   const existing = accounts[normalized];
   const passwordHash = await hashLocalPassword(password, normalized);
 
   if (isSignUp) {
+    if (existing) {
+      return { error: "An account with this email already exists" };
+    }
     accounts[normalized] = {
       email: email.trim(),
       passwordHash,
@@ -70,14 +78,10 @@ async function authenticateLocally(
     return { user: localUser, error: null };
   }
 
-  if (existing && existing.passwordHash !== passwordHash) {
+  if (!existing || existing.passwordHash !== passwordHash) {
     return { error: "Invalid email or password" };
   }
-  const accountName = existing?.name || name || email.split("@")[0];
-  if (!existing) {
-    accounts[normalized] = { email: email.trim(), passwordHash, name: accountName };
-    writeLocalStore(LOCAL_ACCOUNTS_KEY, accounts);
-  }
+  const accountName = existing.name || name || email.split("@")[0];
   const localUser = buildLocalUser(email, accountName);
   writeLocalStore(LOCAL_USER_KEY, localUser);
   return { user: localUser, error: null };
@@ -125,29 +129,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = async (email: string, password: string) => {
+    const cleanEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || !password) {
+      return { error: "Please enter a valid email and password" };
+    }
     if (isSupabaseConfigured) {
       try {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
         if (!error) return { error: null };
-        if (!isFetchOrNetworkError(error)) {
-          return { error: error.message };
+        if (isFetchOrNetworkError(error)) {
+          return { error: "Authentication server unreachable. Please try again." };
         }
+        return { error: error.message };
       } catch (err) {
-        if (!isFetchOrNetworkError(err)) {
-          return { error: (err as Error)?.message || "Sign in failed" };
+        if (isFetchOrNetworkError(err)) {
+          return { error: "Authentication server unreachable. Please try again." };
         }
+        return { error: (err as Error)?.message || "Sign in failed" };
       }
     }
-    const local = await authenticateLocally(email, password);
+    const local = await authenticateLocally(cleanEmail, password);
     if (local.user) setUser(local.user);
     return { error: local.error };
   };
 
   const signUp = async (email: string, password: string, name: string) => {
+    const cleanEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { error: "Please enter a valid email address" };
+    }
+    if (password.length < 6) {
+      return { error: "Password must be at least 6 characters" };
+    }
     if (isSupabaseConfigured) {
       try {
         const { error } = await supabase.auth.signUp({
-          email,
+          email: cleanEmail,
           password,
           options: {
             data: { name },
@@ -155,16 +172,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           },
         });
         if (!error) return { error: null };
-        if (!isFetchOrNetworkError(error)) {
-          return { error: error.message };
+        if (isFetchOrNetworkError(error)) {
+          return { error: "Authentication server unreachable. Please try again." };
         }
+        return { error: error.message };
       } catch (err) {
-        if (!isFetchOrNetworkError(err)) {
-          return { error: (err as Error)?.message || "Sign up failed" };
+        if (isFetchOrNetworkError(err)) {
+          return { error: "Authentication server unreachable. Please try again." };
         }
+        return { error: (err as Error)?.message || "Sign up failed" };
       }
     }
-    const local = await authenticateLocally(email, password, name, true);
+    const local = await authenticateLocally(cleanEmail, password, name, true);
     if (local.user) setUser(local.user);
     return { error: local.error };
   };
