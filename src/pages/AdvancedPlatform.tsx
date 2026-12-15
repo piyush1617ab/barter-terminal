@@ -164,10 +164,6 @@ export default function AdvancedPlatform() {
               <PieChart className="h-3.5 w-3.5 mr-1.5" />
               Markowitz Portfolio Optimizer (Efficient Frontier)
             </TabsTrigger>
-            <TabsTrigger value="ml-engine" className="rounded-lg text-xs font-semibold">
-              <Cpu className="h-3.5 w-3.5 mr-1.5" />
-              Universal TGT Deep Learning Engine
-            </TabsTrigger>
             <TabsTrigger value="sandbox" className="rounded-lg text-xs font-semibold">
               <Code2 className="h-3.5 w-3.5 mr-1.5" />
               Custom Python Quant Sandbox

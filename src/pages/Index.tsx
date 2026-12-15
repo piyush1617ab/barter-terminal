@@ -104,7 +104,7 @@ export default function Index() {
 
         <div className="flex items-center gap-2 text-xs">
           <span className="rounded border border-border bg-card px-2 py-1 font-mono text-[11px] text-muted-foreground">
-            Source: Yahoo Finance ({isStale ? "Cached" : "Delayed/Live"})
+            Source: Yahoo Finance ({isStale ? "Cached" : "Delayed/EOD"})
           </span>
           <button
             onClick={() => void refetchIndices()}
@@ -116,6 +116,45 @@ export default function Index() {
           </button>
         </div>
       </div>
+
+      {/* Factual Daily Market Briefing */}
+      {!indicesLoading && indexQuotes.length > 0 && (
+        <div className="rounded-md border border-border bg-card px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div className="text-muted-foreground">
+            <span className="font-semibold text-foreground mr-1.5">Daily Briefing:</span>
+            {(() => {
+              const nifty = indexQuotes.find((q) => q.symbol === "^NSEI");
+              const topSec = sectorPerf[0];
+              const parts: string[] = [];
+              if (nifty) {
+                parts.push(
+                  `NIFTY 50 at ${nifty.price.toLocaleString("en-IN", { maximumFractionDigits: 2 })} (${nifty.changePercent >= 0 ? "+" : ""}${nifty.changePercent.toFixed(2)}% 1D)`
+                );
+              }
+              if (breadth.adv + breadth.dec > 0) {
+                parts.push(`Breadth: ${breadth.adv} advancing, ${breadth.dec} declining`);
+              }
+              if (topSec) {
+                parts.push(
+                  `Leading tracked sector: ${topSec.sector} (${topSec.avgChange >= 0 ? "+" : ""}${topSec.avgChange.toFixed(2)}%)`
+                );
+              }
+              return parts.join(" · ");
+            })()}
+          </div>
+          <div className="flex items-center gap-3 font-medium">
+            <Link to="/portfolio" className="text-primary hover:underline">
+              Portfolio X-Ray →
+            </Link>
+            <Link to="/simulator" className="text-primary hover:underline">
+              Simulator →
+            </Link>
+            <Link to="/about" className="text-muted-foreground hover:text-foreground">
+              Beta &amp; Feedback
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Benchmark Indices Grid */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

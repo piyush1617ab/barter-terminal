@@ -1,0 +1,282 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+} from "recharts";
+import { formatCurrency } from "@/services/stocks";
+
+interface SimYearPoint {
+  year: number;
+  invested: number;
+  baseNominal: number;
+  baseReal: number;
+  conservativeNominal: number;
+  adverseNominal: number;
+}
+
+function simulateScenarios(
+  lumpSum: number,
+  monthlySip: number,
+  years: number,
+  annualReturnPct: number,
+  inflationPct: number
+): SimYearPoint[] {
+  const rows: SimYearPoint[] = [];
+  const rBase = annualReturnPct / 100;
+  const rCons = Math.max(0.01, (annualReturnPct - 3) / 100);
+  const rAdvRecovery = Math.max(0.02, (annualReturnPct - 4) / 100);
+  const inf = inflationPct / 100;
+
+  let valBase = lumpSum;
+  let valCons = lumpSum;
+  let valAdv = lumpSum;
+  let invested = lumpSum;
+
+  for (let y = 1; y <= years; y++) {
+    const annualContribution = monthlySip * 12;
+    invested += annualContribution;
+
+    // Monthly compounding for base & conservative
+    for (let m = 0; m < 12; m++) {
+      valBase = (valBase + monthlySip) * (1 + rBase / 12);
+      valCons = (valCons + monthlySip) * (1 + rCons / 12);
+      // Adverse scenario: -18% drawdown in Year 1, followed by slower recovery
+      const mRate = y === 1 ? -0.18 / 12 : rAdvRecovery / 12;
+      valAdv = (valAdv + monthlySip) * (1 + mRate);
+    }
+
+    const discount = Math.pow(1 + inf, y);
+    rows.push({
+      year: y,
+      invested: Math.round(invested),
+      baseNominal: Math.round(valBase),
+      baseReal: Math.round(valBase / discount),
+      conservativeNominal: Math.round(valCons),
+      adverseNominal: Math.round(valAdv),
+    });
+  }
+  return rows;
+}
+
+export default function Simulator() {
+  const [lumpSum, setLumpSum] = useState(100_000);
+  const [monthlySip, setMonthlySip] = useState(15_000);
+  const [years, setYears] = useState(10);
+  const [annualReturnPct, setAnnualReturnPct] = useState(12);
+  const [inflationPct, setInflationPct] = useState(6);
+
+  const series = useMemo(
+    () => simulateScenarios(lumpSum, monthlySip, years, annualReturnPct, inflationPct),
+    [lumpSum, monthlySip, years, annualReturnPct, inflationPct]
+  );
+
+  const finalPoint = series[series.length - 1];
+
+  return (
+    <div className="mx-auto max-w-[1360px] space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <div>
+          <h1 className="text-lg font-semibold tracking-tight">Investment &amp; Scenario Simulator</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Explore SIP vs lump-sum compounding, inflation-adjusted purchasing power, and adverse-market scenarios before committing capital.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs">
+          <Link to="/quant" className="rounded border border-border bg-card px-2.5 py-1.5 font-medium hover:bg-accent">
+            Strategy Backtester →
+          </Link>
+          <Link to="/advanced" className="rounded border border-border bg-card px-2.5 py-1.5 font-medium hover:bg-accent">
+            Markowitz Optimizer →
+          </Link>
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Controls */}
+        <div className="lg:col-span-4 rounded-md border border-border bg-card p-5 space-y-4">
+          <h2 className="text-sm font-semibold">Scenario Assumptions</h2>
+
+          <SliderInput
+            label="Initial Lump Sum"
+            value={lumpSum}
+            min={0}
+            max={2_000_000}
+            step={10_000}
+            display={formatCurrency(lumpSum)}
+            onChange={setLumpSum}
+          />
+          <SliderInput
+            label="Monthly SIP Contribution"
+            value={monthlySip}
+            min={0}
+            max={200_000}
+            step={1_000}
+            display={formatCurrency(monthlySip)}
+            onChange={setMonthlySip}
+          />
+          <SliderInput
+            label="Investment Horizon"
+            value={years}
+            min={1}
+            max={30}
+            step={1}
+            display={`${years} years`}
+            onChange={setYears}
+          />
+          <SliderInput
+            label="Base Annual Return (Nominal)"
+            value={annualReturnPct}
+            min={4}
+            max={18}
+            step={0.5}
+            display={`${annualReturnPct.toFixed(1)}% p.a.`}
+            onChange={setAnnualReturnPct}
+          />
+          <SliderInput
+            label="Assumed Annual Inflation"
+            value={inflationPct}
+            min={2}
+            max={10}
+            step={0.5}
+            display={`${inflationPct.toFixed(1)}% p.a.`}
+            onChange={setInflationPct}
+          />
+
+          <div className="rounded border border-border bg-background/60 p-3 text-[11px] text-muted-foreground leading-relaxed">
+            Hypothetical mathematical scenarios illustrate compounding and downside sensitivity under user-defined assumptions. They are not predictions or guarantees of future returns.
+          </div>
+        </div>
+
+        {/* Outputs */}
+        <div className="lg:col-span-8 space-y-4">
+          {finalPoint && (
+            <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
+              <SummaryCell label="Total Invested" value={formatCurrency(finalPoint.invested)} />
+              <SummaryCell label={`Base (${annualReturnPct}%)`} value={formatCurrency(finalPoint.baseNominal)} highlight="up" />
+              <SummaryCell label="Inflation-Adjusted" value={formatCurrency(finalPoint.baseReal)} sub={`At ${inflationPct}% inflation`} />
+              <SummaryCell
+                label="Adverse Year-1 (-18%)"
+                value={formatCurrency(finalPoint.adverseNominal)}
+                sub="Stress path"
+                highlight="warn"
+              />
+            </div>
+          )}
+
+          <div className="rounded-md border border-border bg-card p-5">
+            <h2 className="text-sm font-semibold mb-3">Nominal vs Inflation-Adjusted Growth Paths</h2>
+            <div className="h-[320px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={series}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                  <XAxis
+                    dataKey="year"
+                    tickFormatter={(v) => `Y${v}`}
+                    tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tickFormatter={(v) => `₹${(v / 100_000).toFixed(1)}L`}
+                    tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={64}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "6px",
+                      fontSize: "12px",
+                    }}
+                    formatter={(val: number, name: string) => [formatCurrency(val), name]}
+                    labelFormatter={(y) => `Year ${y}`}
+                  />
+                  <Legend wrapperStyle={{ fontSize: "11px" }} />
+                  <Area type="monotone" dataKey="baseNominal" name="Base (Nominal)" stroke="#2563eb" fill="#2563eb" fillOpacity={0.12} strokeWidth={2} isAnimationActive={false} />
+                  <Area type="monotone" dataKey="baseReal" name="Base (Real Purchasing Power)" stroke="#10b981" fill="#10b981" fillOpacity={0.08} strokeWidth={1.75} isAnimationActive={false} />
+                  <Area type="monotone" dataKey="adverseNominal" name="Adverse Year-1 (-18%)" stroke="#f59e0b" fill="transparent" strokeWidth={1.5} strokeDasharray="4 4" isAnimationActive={false} />
+                  <Area type="monotone" dataKey="invested" name="Capital Invested" stroke="#64748b" fill="transparent" strokeWidth={1.5} isAnimationActive={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SliderInput({
+  label,
+  value,
+  min,
+  max,
+  step,
+  display,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  display: string;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="font-mono font-semibold tabular-nums">{display}</span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-primary cursor-pointer"
+      />
+    </div>
+  );
+}
+
+function SummaryCell({
+  label,
+  value,
+  sub,
+  highlight,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  highlight?: "up" | "warn";
+}) {
+  return (
+    <div className="rounded-md border border-border bg-card px-3.5 py-3">
+      <div className="text-[11px] text-muted-foreground">{label}</div>
+      <div
+        className={`mt-1 font-mono text-sm font-bold tabular-nums ${
+          highlight === "up"
+            ? "text-emerald-600 dark:text-emerald-400"
+            : highlight === "warn"
+              ? "text-amber-600 dark:text-amber-400"
+              : "text-foreground"
+        }`}
+      >
+        {value}
+      </div>
+      {sub && <div className="mt-0.5 text-[10px] text-muted-foreground">{sub}</div>}
+    </div>
+  );
+}

@@ -29,16 +29,18 @@ interface Props {
 }
 
 const ROUTES = [
-  { label: "Home", path: "/", icon: LayoutDashboard, group: "Primary" },
-  { label: "Markets", path: "/sectors", icon: TrendingUp, group: "Primary" },
-  { label: "Watchlist", path: "/watchlist", icon: Bookmark, group: "Primary" },
-  { label: "Portfolio", path: "/portfolio", icon: Briefcase, group: "Primary" },
-  { label: "Learn", path: "/learn", icon: BookOpen, group: "Primary" },
-  { label: "News Wire", path: "/news", icon: Newspaper, group: "Research" },
-  { label: "Stock Comparison", path: "/compare", icon: Scale, group: "Research" },
-  { label: "Technical Analysis & Screener", path: "/technicals", icon: TrendingUp, group: "Research" },
-  { label: "Strategy Backtesting", path: "/quant", icon: FlaskConical, group: "Research" },
-  { label: "Portfolio Optimization", path: "/advanced", icon: PieChart, group: "Research" },
+  { label: "Home", path: "/", icon: LayoutDashboard, group: "Core" },
+  { label: "Explore Markets & Screener", path: "/sectors", icon: TrendingUp, group: "Core" },
+  { label: "Portfolio Intelligence & X-Ray", path: "/portfolio", icon: Briefcase, group: "Core" },
+  { label: "Investment Simulator", path: "/simulator", icon: FlaskConical, group: "Core" },
+  { label: "Learn (Academy)", path: "/learn", icon: BookOpen, group: "Core" },
+  { label: "Watchlist", path: "/watchlist", icon: Bookmark, group: "Tools" },
+  { label: "News Wire", path: "/news", icon: Newspaper, group: "Tools" },
+  { label: "Stock Comparison", path: "/compare", icon: Scale, group: "Tools" },
+  { label: "Technical Analysis & Screener", path: "/technicals", icon: TrendingUp, group: "Tools" },
+  { label: "Strategy Backtesting", path: "/quant", icon: FlaskConical, group: "Tools" },
+  { label: "Portfolio Optimization", path: "/advanced", icon: PieChart, group: "Tools" },
+  { label: "About & Beta Feedback", path: "/about", icon: BookOpen, group: "Tools" },
 ];
 
 export function CommandPalette({ open, onOpenChange }: Props) {

@@ -14,6 +14,7 @@ import {
 } from "@/services/backtester";
 import { optimizePortfolio } from "@/services/portfolioOptimizer";
 import { searchLocalCatalog, resolveDirectTickerOptions, formatCurrency, formatLargeNumber } from "@/services/stocks";
+import { analyzePortfolioXRay, parseValidatedPortfolioCsv, SAMPLE_PORTFOLIO_HOLDINGS } from "@/services/portfolioXray";
 import { computeFallbackTGTForecast } from "@/services/tgtInference";
 import { checkRateLimit } from "@/server/scaleUtils";
 
@@ -252,5 +253,29 @@ describe("Parameter Sweep, Walk-Forward, NSE/BSE Search & TGT Inference", () => 
     expect(formatCurrency(null, "INR")).toBe("—");
     expect(formatLargeNumber(0, "INR")).toBe("—");
     expect(formatLargeNumber(NaN, "USD")).toBe("—");
+  });
+
+  it("computes Portfolio X-Ray weights, HHI, and stress scenarios accurately", () => {
+    const sample = SAMPLE_PORTFOLIO_HOLDINGS.map((h, i) => ({
+      ...h,
+      id: `s-${i}`,
+      user_id: "test",
+    }));
+    const xray = analyzePortfolioXRay(sample);
+    expect(xray.holdingsCount).toBe(6);
+    expect(xray.totalCurrent).toBeGreaterThan(0);
+    const totalWeight = xray.breakdown.reduce((acc, b) => acc + b.weightPct, 0);
+    expect(Math.round(totalWeight)).toBe(100);
+    expect(xray.hhi).toBeGreaterThan(1000);
+    expect(xray.hhi).toBeLessThanOrEqual(10000);
+    expect(xray.stressScenarios).toHaveLength(3);
+  });
+
+  it("sanitizes CSV formula injection and rejects invalid rows", () => {
+    const csv = "symbol,quantity,avg_price,exchange\n=RELIANCE,10,1250,NSE\nBAD,-5,100,NSE\nTCS,5,3800,NSE";
+    const parsed = parseValidatedPortfolioCsv(csv);
+    expect(parsed.validRows).toHaveLength(2);
+    expect(parsed.validRows[0].symbol).toBe("RELIANCE");
+    expect(parsed.errors).toHaveLength(1);
   });
 });

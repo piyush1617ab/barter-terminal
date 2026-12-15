@@ -21,6 +21,9 @@ import {
   PanelLeftOpen,
   LogOut,
   Briefcase,
+  Compass,
+  Calculator,
+  Info,
 } from "lucide-react";
 import { BRAND, getIndianMarketSession } from "@/config/brand";
 import { SearchBar } from "@/components/SearchBar";
@@ -43,34 +46,36 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    title: "PRIMARY",
+    title: "CORE",
     items: [
       { label: "Home", to: "/", icon: LayoutDashboard },
-      { label: "Markets", to: "/sectors", icon: BarChart2 },
-      { label: "Watchlist", to: "/watchlist", icon: Bookmark },
+      { label: "Explore", to: "/sectors", icon: Compass },
       { label: "Portfolio", to: "/portfolio", icon: Briefcase },
+      { label: "Research", to: "/stock/RELIANCE?ex=NSE", icon: TrendingUp },
+      { label: "Simulator", to: "/simulator", icon: Calculator },
       { label: "Learn", to: "/learn", icon: BookOpen },
     ],
   },
   {
-    title: "RESEARCH",
+    title: "TOOLS",
     items: [
+      { label: "Watchlist", to: "/watchlist", icon: Bookmark },
       { label: "Comparison", to: "/compare", icon: Scale },
-      { label: "Fundamentals", to: "/stock/RELIANCE?ex=NSE", icon: TrendingUp },
       { label: "Technicals", to: "/technicals", icon: SlidersHorizontal },
       { label: "Quant Lab", to: "/quant", icon: FlaskConical },
       { label: "Portfolio Opt", to: "/advanced", icon: PieChart },
       { label: "News", to: "/news", icon: Newspaper },
+      { label: "Beta & Feedback", to: "/about", icon: Info },
     ],
   },
 ];
 
 const MOBILE_NAV = [
   { label: "Home", to: "/", icon: LayoutDashboard },
-  { label: "Markets", to: "/sectors", icon: BarChart2 },
-  { label: "Watchlist", to: "/watchlist", icon: Bookmark },
+  { label: "Explore", to: "/sectors", icon: Compass },
   { label: "Portfolio", to: "/portfolio", icon: Briefcase },
-  { label: "Quant", to: "/quant", icon: FlaskConical },
+  { label: "Simulator", to: "/simulator", icon: Calculator },
+  { label: "Learn", to: "/learn", icon: BookOpen },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {

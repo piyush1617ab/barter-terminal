@@ -27,6 +27,8 @@ const NewsTerminal = lazy(() => import("./pages/NewsTerminal"));
 const Technicals = lazy(() => import("./pages/Technicals"));
 const QuantLab = lazy(() => import("./pages/QuantLab"));
 const AdvancedPlatform = lazy(() => import("./pages/AdvancedPlatform"));
+const Simulator = lazy(() => import("./pages/Simulator"));
+const Landing = lazy(() => import("./pages/Landing"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient({
@@ -58,7 +60,9 @@ const App = () => (
                   <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/stock/:symbol" element={<StockDetail />} />
                   <Route path="/health" element={<Health />} />
-                  <Route path="/portfolio" element={<ProtectedRoute><Portfolio /></ProtectedRoute>} />
+                  <Route path="/portfolio" element={<Portfolio />} />
+                  <Route path="/simulator" element={<Simulator />} />
+                  <Route path="/about" element={<Landing />} />
                   <Route path="/watchlist" element={<ProtectedRoute><Watchlist /></ProtectedRoute>} />
                   <Route path="/learn" element={<Learn />} />
                   <Route path="/news" element={<NewsTerminal />} />
