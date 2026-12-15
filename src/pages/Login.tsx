@@ -47,9 +47,9 @@ export default function Login() {
                 </p>
               </div>
               <div>
-                <div className="text-xs font-semibold text-foreground">Portfolio Optimization &amp; AI Copilot</div>
+                <div className="text-xs font-semibold text-foreground">Markowitz Portfolio Optimization</div>
                 <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
-                  Compute Markowitz efficient frontiers and query live market metrics with a tool-grounded research assistant.
+                  Compute correlation matrices, minimum-variance weights, and Monte Carlo efficient frontiers across NSE equities.
                 </p>
               </div>
             </div>

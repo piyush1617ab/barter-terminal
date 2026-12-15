@@ -1,8 +1,7 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { useCopilot } from "@/contexts/CopilotContext";
 import { useStock, useStockHistory } from "@/hooks/useStock";
 import {
   runBacktest,
@@ -48,7 +47,6 @@ export default function QuantLab() {
   const [selectedTicker, setSelectedTicker] = useState<string>("RELIANCE");
   const [tickerInput, setTickerInput] = useState<string>("");
   const [showPythonCode, setShowPythonCode] = useState<boolean>(false);
-  const { setResearchContext, askCopilot } = useCopilot();
   const [copied, setCopied] = useState<boolean>(false);
 
   // Strategy Params state
@@ -145,37 +143,6 @@ export default function QuantLab() {
     }
   }, [hist, strategyType, fastPeriod, slowPeriod, rsiOversold, rsiOverbought, stopLossPct, takeProfitPct, initialCapital]);
 
-  useEffect(() => {
-    setResearchContext({
-      module: "Quant Lab",
-      symbol: selectedTicker,
-      exchange: "NSE",
-      timeframe: "5y",
-      strategy: {
-        type: strategyType,
-        fastPeriod,
-        slowPeriod,
-        stopLossPct,
-        takeProfitPct,
-        cagrPct: backtestResult?.cagrPct,
-        sharpeRatio: backtestResult?.sharpeRatio,
-        maxDrawdownPct: backtestResult?.maxDrawdownPct,
-        totalTrades: backtestResult?.totalTrades,
-        benchmarkReturnPct: backtestResult?.benchmarkReturnPct,
-        totalReturnPct: backtestResult?.totalReturnPct,
-      },
-    });
-  }, [
-    selectedTicker,
-    strategyType,
-    fastPeriod,
-    slowPeriod,
-    stopLossPct,
-    takeProfitPct,
-    backtestResult,
-    setResearchContext,
-  ]);
-
   const handleTickerSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (tickerInput.trim()) {
@@ -186,7 +153,7 @@ export default function QuantLab() {
 
   const generatedPythonCode = useMemo(() => {
     return `# ========================================================
-# Trade Sense V3 Quant Strategy: ${strategyType.toUpperCase()}
+# Barter Quant Strategy: ${strategyType.toUpperCase()}
 # Target Asset: ${selectedTicker}
 # ========================================================
 import yfinance as yf
@@ -244,15 +211,11 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-border">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/10 px-3 py-1 text-xs font-semibold text-purple-400 mb-2">
-              <FlaskConical className="h-3 w-3" /> V3 Quant Strategy & Backtesting Lab
-            </div>
-            <h1 className="text-3xl font-extrabold tracking-tight">
-              Quant <span className="gradient-text">Research Engine</span>
+            <h1 className="text-xl font-semibold tracking-tight">
+              Strategy Backtesting &amp; Quant Lab
             </h1>
-            <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-              Build algorithmic trading rules, simulate historical event-driven executions,
-              and rigorously stress-test risk metrics (Sharpe, Drawdown, Win Rate, CAGR).
+            <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
+              Evaluate algorithmic rules on historical daily bars with transaction costs, slippage, parameter sweeps, and walk-forward validation.
             </p>
           </div>
 
@@ -460,10 +423,7 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
                     {generatedPythonCode}
                   </pre>
                   <p className="text-[11px] text-muted-foreground">
-                    Paste directly into your Jupyter Notebook or run in the{" "}
-                    <Link to="/advanced" className="text-primary hover:underline font-semibold">
-                      V4 Custom Sandbox →
-                    </Link>
+                    Export for offline research in Jupyter Notebook or Python.
                   </p>
                 </div>
               )}
@@ -485,26 +445,16 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
                 {/* Sample-size warning & AI Diagnostic Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-2.5 text-xs">
                   <div className="text-muted-foreground">
-                    {backtestResult.totalTrades < 10 ? (
-                      <span className="text-amber-500 font-medium">
-                        Low sample warning: Only {backtestResult.totalTrades} closed trades — metrics are not statistically reliable.
+                    {backtestResult.reliabilityWarning ? (
+                      <span className="text-amber-600 dark:text-amber-400 font-medium">
+                        {backtestResult.reliabilityWarning}
                       </span>
                     ) : (
                       <span>
-                        Evaluated <strong className="text-foreground font-mono">{backtestResult.totalTrades}</strong> closed trades on <strong className="text-foreground font-mono">{selectedTicker}</strong> (5Y).
+                        Evaluated <strong className="text-foreground font-mono">{backtestResult.totalTrades}</strong> closed trades on <strong className="text-foreground font-mono">{selectedTicker}</strong> ({backtestResult.assumptions.elapsedYears}Y · {backtestResult.assumptions.commissionPct}% fee · {backtestResult.assumptions.slippagePct}% slippage).
                       </span>
                     )}
                   </div>
-                  <button
-                    onClick={() =>
-                      askCopilot(
-                        `Why did my ${strategyType} (${fastPeriod}/${slowPeriod}) strategy on ${selectedTicker} perform ${backtestResult.totalReturnPct}% vs benchmark ${backtestResult.benchmarkReturnPct}%?`
-                      )
-                    }
-                    className="rounded border border-border bg-background px-2.5 py-1 text-xs font-medium hover:bg-accent"
-                  >
-                    Diagnose with Barter AI
-                  </button>
                 </div>
 
                 {/* Key Performance Metrics Bar */}

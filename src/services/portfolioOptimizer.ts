@@ -34,14 +34,16 @@ export interface OptimizationResult {
     weights: Record<string, number>;
   };
   frontierPoints: FrontierPoint[];
+  methodology: string;
 }
 
 export function optimizePortfolio(
   symbols: string[],
-  historicalSeries: Record<string, number[]> // Daily returns for each symbol
+  historicalSeries: Record<string, number[]>, // Daily returns for each symbol
+  options?: { riskFreeRate?: number; simulations?: number }
 ): OptimizationResult {
   const n = symbols.length;
-  const riskFreeRate = 0.05; // 5% risk free rate
+  const riskFreeRate = options?.riskFreeRate ?? 0.05;
 
   // 1. Calculate annualized returns and volatilities
   const assets: AssetStats[] = [];
@@ -89,11 +91,13 @@ export function optimizePortfolio(
         const r2 = historicalSeries[s2] || [];
         const mean2 = meanReturns[s2] / 252;
         const len = Math.min(r1.length, r2.length);
+        const s1Slice = r1.slice(-len);
+        const s2Slice = r2.slice(-len);
 
         if (len > 1) {
           let covSum = 0;
           for (let i = 0; i < len; i++) {
-            covSum += (r1[i] - mean1) * (r2[i] - mean2);
+            covSum += (s1Slice[i] - mean1) * (s2Slice[i] - mean2);
           }
           const dailyCov = covSum / (len - 1);
           const dailyCorr =
@@ -151,7 +155,7 @@ export function optimizePortfolio(
   let minVol = Infinity;
   let minVolWeights = equalW;
 
-  const NUM_SIMULATIONS = 400;
+  const NUM_SIMULATIONS = options?.simulations ?? 400;
 
   for (let iter = 0; iter < NUM_SIMULATIONS; iter++) {
     // Generate random weights summing to 1
@@ -196,5 +200,6 @@ export function optimizePortfolio(
     minVolatilityPortfolio,
     equalWeightPortfolio,
     frontierPoints,
+    methodology: `Monte Carlo frontier approximation (${NUM_SIMULATIONS} simulated long-only portfolios, Rf=${(riskFreeRate * 100).toFixed(1)}%, 252 trading days/yr). Historical estimates do not guarantee future returns.`,
   };
 }

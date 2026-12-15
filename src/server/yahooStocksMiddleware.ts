@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { redisGet, redisSet } from "./scaleUtils.js";
+import { redisGet, redisSet, getClientIp, checkRateLimit } from "./scaleUtils.js";
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
@@ -52,7 +52,8 @@ async function withSharedCache<T>(key: string, ttlSec: number, loader: () => Pro
 }
 
 function buildTicker(symbol: string, exchange = "NSE"): string {
-  const sym = symbol.toUpperCase().trim();
+  const sym = symbol.toUpperCase().trim().replace(/[^A-Z0-9.^=-]/g, "");
+  if (!sym) throw new Error("Invalid ticker symbol");
   if (sym.startsWith("^") || sym.includes("=") || sym.includes(".")) return sym;
   if (/^\d{5,6}$/.test(sym)) return `${sym}.BO`;
   if (GLOBAL_TICKERS.has(sym)) return sym;
@@ -66,30 +67,61 @@ function exchangeFromTicker(ticker: string, fallback = "NSE"): string {
   return fallback;
 }
 
-async function yfetch(url: string) {
-  const res = await fetch(url, {
-    headers: { "User-Agent": UA, Accept: "application/json" },
-  });
-  if (!res.ok) throw new Error(`Yahoo HTTP ${res.status}`);
-  return res.json();
+function formatExchangeDate(unixSec: number, timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(unixSec * 1000));
+  } catch {
+    return new Date(unixSec * 1000).toISOString().slice(0, 10);
+  }
 }
 
-function computeRSI(closes: number[], period = 14): number {
-  if (closes.length < period + 1) return 50;
+async function yfetch(url: string) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": UA, Accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`Market data HTTP ${res.status}`);
+    return res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Wilder's smoothed RSI (identical to src/services/technicalAnalysis.ts)
+function computeWilderRSI(closes: number[], period = 14): number | null {
+  if (closes.length < period + 1) return null;
   let gains = 0;
   let losses = 0;
-  for (let i = closes.length - period; i < closes.length; i++) {
+  for (let i = 1; i <= period; i++) {
     const diff = closes[i] - closes[i - 1];
-    if (diff > 0) gains += diff;
+    if (diff >= 0) gains += diff;
     else losses -= diff;
   }
-  const avgGain = gains / period;
-  const avgLoss = losses / period || 0.0001;
-  return Math.round(100 - 100 / (1 + avgGain / avgLoss));
+  let avgGain = gains / period;
+  let avgLoss = losses / period;
+
+  for (let i = period + 1; i < closes.length; i++) {
+    const diff = closes[i] - closes[i - 1];
+    const gain = diff > 0 ? diff : 0;
+    const loss = diff < 0 ? -diff : 0;
+    avgGain = (avgGain * (period - 1) + gain) / period;
+    avgLoss = (avgLoss * (period - 1) + loss) / period;
+  }
+  if (avgLoss === 0) return avgGain === 0 ? 50 : 100;
+  const rs = avgGain / avgLoss;
+  return +(100 - 100 / (1 + rs)).toFixed(2);
 }
 
-function computeSMA(closes: number[], period: number): number {
-  if (closes.length < period) return closes[closes.length - 1] || 0;
+function computeSMA(closes: number[], period: number): number | null {
+  if (closes.length < period) return null;
   const slice = closes.slice(-period);
   return slice.reduce((a, b) => a + b, 0) / slice.length;
 }
@@ -107,8 +139,8 @@ function computeEMASeries(closes: number[], period: number): number[] {
   return ema;
 }
 
-function computeMACD(closes: number[]): { macd: number; signal: number } {
-  if (closes.length < 35) return { macd: 0, signal: 0 };
+function computeMACD(closes: number[]): { macd: number | null; signal: number | null } {
+  if (closes.length < 35) return { macd: null, signal: null };
   const ema12 = computeEMASeries(closes, 12);
   const ema26 = computeEMASeries(closes, 26);
   const macdLine: number[] = [];
@@ -117,15 +149,14 @@ function computeMACD(closes: number[]): { macd: number; signal: number } {
   }
   const signalLine = computeEMASeries(macdLine, 9);
   return {
-    macd: +(macdLine[macdLine.length - 1] || 0).toFixed(3),
-    signal: +(signalLine[signalLine.length - 1] || 0).toFixed(3),
+    macd: macdLine.length ? +(macdLine[macdLine.length - 1]).toFixed(3) : null,
+    signal: signalLine.length ? +(signalLine[signalLine.length - 1]).toFixed(3) : null,
   };
 }
 
 function computeBollinger(closes: number[], period = 20) {
   if (closes.length < period) {
-    const p = closes[closes.length - 1] || 0;
-    return { upper: p, lower: p };
+    return { upper: null, lower: null };
   }
   const slice = closes.slice(-period);
   const mean = slice.reduce((a, b) => a + b, 0) / period;
@@ -153,36 +184,78 @@ export async function fetchQuote(symbol: string, exchange: string) {
   if (!result) throw new Error(`No data for ${ticker}`);
 
   const meta = result.meta || {};
-  const closesRaw: (number | null)[] = result.indicators?.quote?.[0]?.close || [];
-  const closes = closesRaw.filter((x): x is number => x != null);
-  const opens: (number | null)[] = result.indicators?.quote?.[0]?.open || [];
-  const highs: (number | null)[] = result.indicators?.quote?.[0]?.high || [];
-  const lows: (number | null)[] = result.indicators?.quote?.[0]?.low || [];
-  const volumes: (number | null)[] = result.indicators?.quote?.[0]?.volume || [];
+  const tsRaw: number[] = result.timestamp || [];
+  const q = result.indicators?.quote?.[0] || {};
+  const closesRaw: (number | null)[] = q.close || [];
+  const opensRaw: (number | null)[] = q.open || [];
+  const highsRaw: (number | null)[] = q.high || [];
+  const lowsRaw: (number | null)[] = q.low || [];
+  const volumesRaw: (number | null)[] = q.volume || [];
 
-  const price = meta.regularMarketPrice ?? closes[closes.length - 1] ?? 0;
+  const validBars: Array<{ ts: number; open: number; high: number; low: number; close: number; volume: number }> = [];
+  for (let i = 0; i < closesRaw.length; i++) {
+    const c = closesRaw[i];
+    if (c == null || !Number.isFinite(c)) continue;
+    validBars.push({
+      ts: tsRaw[i] || 0,
+      open: opensRaw[i] ?? c,
+      high: highsRaw[i] ?? c,
+      low: lowsRaw[i] ?? c,
+      close: c,
+      volume: volumesRaw[i] ?? 0,
+    });
+  }
+
+  const closes = validBars.map((b) => b.close);
+  const lastBar = validBars[validBars.length - 1];
+  const prevBar = validBars[validBars.length - 2];
+
+  const price = meta.regularMarketPrice ?? lastBar?.close ?? 0;
+  // IMPORTANT: Never use meta.chartPreviousClose on a 1y range (that is the close 1 year ago!).
   const prevClose =
-    meta.chartPreviousClose ?? meta.previousClose ?? closes[closes.length - 2] ?? price;
-  const change = +(price - prevClose).toFixed(2);
-  const changePercent = prevClose ? +((change / prevClose) * 100).toFixed(2) : 0;
+    typeof meta.previousClose === "number" && Number.isFinite(meta.previousClose)
+      ? meta.previousClose
+      : prevBar?.close ?? price;
 
-  const rsi = computeRSI(closes);
-  const sma50 = +computeSMA(closes, 50).toFixed(2);
-  const sma200 = +computeSMA(closes, 200).toFixed(2);
+  const change = +(price - prevClose).toFixed(2);
+  const changePercent = prevClose > 0 ? +((change / prevClose) * 100).toFixed(2) : 0;
+
+  const rsi = computeWilderRSI(closes, 14) ?? 50;
+  const sma50Raw = computeSMA(closes, 50);
+  const sma200Raw = computeSMA(closes, 200);
+  const sma50 = sma50Raw != null ? +sma50Raw.toFixed(2) : null;
+  const sma200 = sma200Raw != null ? +sma200Raw.toFixed(2) : null;
   const { macd, signal } = computeMACD(closes);
   const bb = computeBollinger(closes);
 
   let bullishSignals = 0;
-  if (price > sma50) bullishSignals++;
-  if (sma50 > sma200) bullishSignals++;
-  if (macd > signal) bullishSignals++;
+  if (sma50 != null && price > sma50) bullishSignals++;
+  if (sma50 != null && sma200 != null && sma50 > sma200) bullishSignals++;
+  if (macd != null && signal != null && macd > signal) bullishSignals++;
   if (rsi >= 45 && rsi <= 68) bullishSignals++;
   const strengthScore = Math.round((bullishSignals / 4) * 100);
   const trend = bullishSignals >= 3 ? "Bullish" : bullishSignals <= 1 ? "Bearish" : "Neutral";
   const trendType = trend === "Bullish" ? "success" : trend === "Bearish" ? "danger" : "neutral";
 
-  const high52 = meta.fiftyTwoWeekHigh ?? (closes.length ? Math.max(...closes) : price);
-  const low52 = meta.fiftyTwoWeekLow ?? (closes.length ? Math.min(...closes) : price);
+  const high52 =
+    typeof meta.fiftyTwoWeekHigh === "number" && Number.isFinite(meta.fiftyTwoWeekHigh)
+      ? meta.fiftyTwoWeekHigh
+      : validBars.length
+        ? Math.max(...validBars.map((b) => b.high))
+        : price;
+  const low52 =
+    typeof meta.fiftyTwoWeekLow === "number" && Number.isFinite(meta.fiftyTwoWeekLow)
+      ? meta.fiftyTwoWeekLow
+      : validBars.length
+        ? Math.min(...validBars.map((b) => b.low))
+        : price;
+
+  const avgVolBars = validBars.slice(-20);
+  const avgVolume = avgVolBars.length
+    ? Math.round(avgVolBars.reduce((acc, b) => acc + b.volume, 0) / avgVolBars.length)
+    : 0;
+
+  const marketTime = meta.regularMarketTime || lastBar?.ts || Math.floor(Date.now() / 1000);
 
   const data = {
     symbol: symbol.toUpperCase(),
@@ -193,14 +266,15 @@ export async function fetchQuote(symbol: string, exchange: string) {
     price: +price.toFixed(2),
     change,
     changePercent,
-    open: +(opens[opens.length - 1] ?? price).toFixed(2),
-    high: +(meta.regularMarketDayHigh ?? highs[highs.length - 1] ?? price).toFixed(2),
-    low: +(meta.regularMarketDayLow ?? lows[lows.length - 1] ?? price).toFixed(2),
+    open: +(lastBar?.open ?? price).toFixed(2),
+    high: +(meta.regularMarketDayHigh ?? lastBar?.high ?? price).toFixed(2),
+    low: +(meta.regularMarketDayLow ?? lastBar?.low ?? price).toFixed(2),
     previousClose: +prevClose.toFixed(2),
-    volume: meta.regularMarketVolume ?? volumes[volumes.length - 1] ?? 0,
-    marketCap: meta.marketCap ?? 0,
-    high52: +high52.toFixed(2),
-    low52: +low52.toFixed(2),
+    volume: meta.regularMarketVolume ?? lastBar?.volume ?? 0,
+    avgVolume,
+    marketCap: typeof meta.marketCap === "number" && meta.marketCap > 0 ? meta.marketCap : null,
+    week52High: +high52.toFixed(2),
+    week52Low: +low52.toFixed(2),
     pe: null,
     forwardPE: null,
     eps: null,
@@ -208,17 +282,18 @@ export async function fetchQuote(symbol: string, exchange: string) {
     sector: null,
     industry: null,
     rsi,
-    movingAvg50: sma50,
-    movingAvg200: sma200,
-    macd,
-    macdSignal: signal,
-    bollingerUpper: bb.upper,
-    bollingerLower: bb.lower,
+    movingAvg50: sma50 ?? +price.toFixed(2),
+    movingAvg200: sma200 ?? +price.toFixed(2),
+    macd: macd ?? 0,
+    macdSignal: signal ?? 0,
+    bollingerUpper: bb.upper ?? +price.toFixed(2),
+    bollingerLower: bb.lower ?? +price.toFixed(2),
     trend,
     trendType,
     bullishSignals,
     strengthScore,
-    aiExplanation: `${meta.shortName || symbol} is currently ${trend.toLowerCase()} (${bullishSignals}/4 signals) with RSI ${rsi} and price ${price > sma50 ? "above" : "below"} its 50-day average.`,
+    lastUpdated: new Date(marketTime * 1000).toISOString(),
+    dataStatus: "delayed",
     stale: false,
   };
 
@@ -241,6 +316,7 @@ export interface HistoryPayload {
   ticker: string;
   period: string;
   points: HistoryPoint[];
+  dataStatus: "historical" | "delayed";
   stale: boolean;
 }
 
@@ -252,7 +328,7 @@ export async function fetchHistory(symbol: string, exchange: string, period: str
     "3mo": { range: "3mo", interval: "1d" },
     "6mo": { range: "6mo", interval: "1d" },
     "1y": { range: "1y", interval: "1d" },
-    "5y": { range: "5y", interval: "1wk" },
+    "5y": { range: "5y", interval: "1d" },
   };
   const cfg = rangeMap[period] || rangeMap["1y"];
   const cacheKey = `hist:${ticker}:${period}`;
@@ -264,6 +340,11 @@ export async function fetchHistory(symbol: string, exchange: string, period: str
   const result = json?.chart?.result?.[0];
   if (!result) throw new Error("No history");
 
+  const meta = result.meta || {};
+  const timeZone =
+    meta.exchangeTimezoneName ||
+    (ticker.endsWith(".NS") || ticker.endsWith(".BO") ? "Asia/Kolkata" : "America/New_York");
+
   const ts: number[] = result.timestamp || [];
   const q = result.indicators?.quote?.[0] || {};
   const closes: (number | null)[] = q.close || [];
@@ -272,25 +353,37 @@ export async function fetchHistory(symbol: string, exchange: string, period: str
   const lows: (number | null)[] = q.low || [];
   const volumes: (number | null)[] = q.volume || [];
 
-  const points = ts
-    .map((t, i) => ({
-      date: new Date(t * 1000).toISOString().slice(0, 10),
-      timestamp: t * 1000,
-      open: opens[i] ?? closes[i] ?? 0,
-      high: highs[i] ?? closes[i] ?? 0,
-      low: lows[i] ?? closes[i] ?? 0,
-      close: closes[i] as number,
+  const byDate = new Map<string, HistoryPoint>();
+  for (let i = 0; i < ts.length; i++) {
+    const c = closes[i];
+    if (c == null || !Number.isFinite(c)) continue;
+    const date = formatExchangeDate(ts[i], timeZone);
+    byDate.set(date, {
+      date,
+      timestamp: ts[i] * 1000,
+      open: +(opens[i] ?? c).toFixed(2),
+      high: +(highs[i] ?? c).toFixed(2),
+      low: +(lows[i] ?? c).toFixed(2),
+      close: +c.toFixed(2),
       volume: volumes[i] || 0,
-    }))
-    .filter((p) => p.close != null);
+    });
+  }
 
-  const data = { symbol: symbol.toUpperCase(), ticker, period, points, stale: false };
+  const points = Array.from(byDate.values()).sort((a, b) => a.timestamp - b.timestamp);
+  const data: HistoryPayload = {
+    symbol: symbol.toUpperCase(),
+    ticker,
+    period,
+    points,
+    dataStatus: "historical",
+    stale: false,
+  };
   memCache.set(cacheKey, { ts: Date.now(), data });
   return data;
 }
 
 async function searchStocks(query: string) {
-  const clean = (query || "").trim();
+  const clean = (query || "").trim().slice(0, 60);
   if (!clean) return { results: [] };
   const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(clean)}&quotesCount=20&newsCount=0&enableFuzzyQuery=true`;
   const json = await yfetch(url);
@@ -334,19 +427,26 @@ async function searchStocks(query: string) {
 
 export async function fetchNews(symbol: string, exchange: string) {
   const ticker = buildTicker(symbol, exchange);
-  const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(ticker)}&quotesCount=0&newsCount=10`;
-  const json = await yfetch(url);
-  const news = (json?.news || []) as Array<{
-    title: string;
-    publisher?: string;
-    providerPublishTime?: number;
-    link: string;
-  }>;
+  const queries = [ticker, symbol.replace(/\.(NS|BO)$/i, "").replace("^", "")];
+  let news: Array<{ title: string; publisher?: string; providerPublishTime?: number; link: string }> = [];
+
+  for (const q of queries) {
+    if (!q) continue;
+    const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=12`;
+    const json = await yfetch(url);
+    const items = (json?.news || []) as typeof news;
+    if (items.length > 0) {
+      news = items;
+      break;
+    }
+  }
+
   return {
     items: news.slice(0, 8).map((n) => ({
       title: n.title,
-      source: n.publisher || "Yahoo Finance",
+      source: n.publisher || "Market Wire",
       time: n.providerPublishTime ? relativeTime(n.providerPublishTime) : "recent",
+      publishedAt: n.providerPublishTime ? new Date(n.providerPublishTime * 1000).toISOString() : undefined,
       url: n.link,
     })),
   };
@@ -356,9 +456,20 @@ export function yahooStocksMiddleware() {
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     if (!req.url?.startsWith("/api/stocks")) return next();
     res.setHeader("Content-Type", "application/json");
+    res.setHeader("X-Content-Type-Options", "nosniff");
     if (req.method === "OPTIONS") {
       res.statusCode = 204;
       res.end();
+      return;
+    }
+
+    const clientIp = getClientIp(req);
+    const rl = checkRateLimit(`stocks:${clientIp}`, 120, 60_000);
+    res.setHeader("X-RateLimit-Remaining", String(rl.remaining));
+    if (!rl.allowed) {
+      res.statusCode = 429;
+      res.setHeader("Retry-After", String(rl.retryAfterSec));
+      res.end(JSON.stringify({ error: "Rate limit exceeded. Please retry shortly." }));
       return;
     }
 
@@ -372,7 +483,16 @@ export function yahooStocksMiddleware() {
         res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
       } else {
         const chunks: Buffer[] = [];
-        for await (const chunk of req) chunks.push(chunk as Buffer);
+        let size = 0;
+        for await (const chunk of req) {
+          size += (chunk as Buffer).length;
+          if (size > 65_536) {
+            res.statusCode = 413;
+            res.end(JSON.stringify({ error: "Payload too large" }));
+            return;
+          }
+          chunks.push(chunk as Buffer);
+        }
         body = JSON.parse(Buffer.concat(chunks).toString("utf-8") || "{}");
       }
 
@@ -423,7 +543,7 @@ export function yahooStocksMiddleware() {
       res.end(JSON.stringify(result));
     } catch (err) {
       res.statusCode = 500;
-      res.end(JSON.stringify({ error: err instanceof Error ? err.message : "Proxy error" }));
+      res.end(JSON.stringify({ error: err instanceof Error ? err.message : "Market proxy error" }));
     }
   };
 }

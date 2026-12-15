@@ -9,11 +9,10 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { ArrowUpRight, Bot, RefreshCw } from "lucide-react";
+import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { useStocks, useStockHistory } from "@/hooks/useStock";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { useAuth } from "@/contexts/AuthContext";
-import { useCopilot } from "@/contexts/CopilotContext";
 import { POPULAR_INDIAN, ALL_INDIAN } from "@/data/catalog";
 import { stocksApi, formatVolume, type NewsItem } from "@/services/stocks";
 import { getIndianMarketSession } from "@/config/brand";
@@ -21,9 +20,9 @@ import { Skeleton } from "@/components/Skeleton";
 
 const INDEX_SYMBOLS = [
   { symbol: "^NSEI", label: "NIFTY 50", exchange: "NSE" },
+  { symbol: "^BSESN", label: "SENSEX", exchange: "BSE" },
   { symbol: "^NSEBANK", label: "BANK NIFTY", exchange: "NSE" },
   { symbol: "^GSPC", label: "S&P 500", exchange: "NASDAQ" },
-  { symbol: "^IXIC", label: "NASDAQ", exchange: "NASDAQ" },
 ];
 
 export default function Index() {
@@ -33,13 +32,8 @@ export default function Index() {
 
   const { user } = useAuth();
   const { items: watchlistItems } = useWatchlist();
-  const { setResearchContext, askCopilot } = useCopilot();
 
   const session = getIndianMarketSession();
-
-  useEffect(() => {
-    setResearchContext({ module: "Market Overview", symbol: "^NSEI", exchange: "NSE", timeframe: chartPeriod });
-  }, [chartPeriod, setResearchContext]);
 
   const { data: indicesData, isLoading: indicesLoading, refetch: refetchIndices } = useStocks(
     INDEX_SYMBOLS.map((i) => ({ symbol: i.symbol, exchange: i.exchange }))
@@ -283,13 +277,6 @@ export default function Index() {
             >
               Portfolio Opt
             </Link>
-            <button
-              onClick={() => askCopilot("Summarize current NIFTY 50 trend and top sector movers.")}
-              className="inline-flex items-center justify-center gap-1 rounded border border-border bg-background px-2.5 py-1.5 text-xs font-medium hover:bg-accent"
-            >
-              <Bot className="h-3.5 w-3.5 text-primary" />
-              Ask AI
-            </button>
           </div>
         </div>
       </section>
@@ -405,48 +392,6 @@ export default function Index() {
               ))}
             </div>
           )}
-        </div>
-      </section>
-
-      {/* Zerodha / Groww Style Platform Capabilities Strip */}
-      <section className="rounded-md border border-border bg-card p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-          <div>
-            <h2 className="text-sm font-semibold">Barter Research &amp; Execution Architecture</h2>
-            <p className="text-xs text-muted-foreground">
-              Built for Indian retail investors, technical traders, and quantitative researchers across NSE, BSE, and US markets.
-            </p>
-          </div>
-          <Link to="/learn" className="text-xs font-medium text-primary hover:underline">
-            Explore Academy →
-          </Link>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Link to="/stock/RELIANCE?ex=NSE" className="rounded border border-border/70 bg-background/50 p-3.5 hover:border-primary/50 transition">
-            <div className="text-xs font-semibold text-foreground">Equity Research Terminal</div>
-            <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
-              Search any NSE, BSE, or 6-digit BSE scrip code for multi-timeframe charts, key ratios, and live Yahoo Finance news.
-            </p>
-          </Link>
-          <Link to="/technicals" className="rounded border border-border/70 bg-background/50 p-3.5 hover:border-primary/50 transition">
-            <div className="text-xs font-semibold text-foreground">Technical Workbench</div>
-            <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
-              EMA ribbons, RSI(14), MACD, Bollinger Bands, candlestick pattern detection, and interactive NSE sector heatmaps.
-            </p>
-          </Link>
-          <Link to="/quant" className="rounded border border-border/70 bg-background/50 p-3.5 hover:border-primary/50 transition">
-            <div className="text-xs font-semibold text-foreground">Quantitative Backtest Lab</div>
-            <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
-              5Y strategy simulation with Sharpe, Sortino, Max Drawdown, parameter grid sweeps, and 4-fold walk-forward validation.
-            </p>
-          </Link>
-          <Link to="/advanced" className="rounded border border-border/70 bg-background/50 p-3.5 hover:border-primary/50 transition">
-            <div className="text-xs font-semibold text-foreground">Portfolio &amp; ML Forecasting</div>
-            <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
-              Markowitz mean-variance efficient frontier optimization paired with 5-day Temporal Graph Transformer trajectories.
-            </p>
-          </Link>
         </div>
       </section>
     </div>

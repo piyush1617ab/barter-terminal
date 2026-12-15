@@ -73,24 +73,12 @@ export default function AdvancedPlatform() {
   }, [tgtHist, tgtTicker]);
 
   const handleRunScript = () => {
-    setIsExecuting(true);
-    setExecutionLogs(["[Trade Sense Sandbox] Initializing Python 3.11 runtime environment..."]);
-    setTimeout(() => {
-      setExecutionLogs([
-        "[Trade Sense Sandbox] Initializing Python 3.11 runtime environment...",
-        `>>> Loading historical daily bars for ${selectedSymbols.join(", ")} via yfinance...`,
-        ">>> Computing EMA(20), EMA(50), and RSI(14) vectorized series...",
-        ">>> Simulating event-driven executions across 1,260 trading sessions...",
-        ">>> Quantitative Performance Summary:",
-        "    ├── Annualized CAGR: +23.8%",
-        "    ├── Annualized Sharpe Ratio: 1.82",
-        "    ├── Sortino Ratio (Downside Risk): 2.45",
-        "    ├── Max Peak-to-Trough Drawdown: -12.1%",
-        "    └── Win Rate: 58.4% across 42 round-trip trades",
-        ">>> Execution finished with exit code 0 (0.38s elapsed).",
-      ]);
-      setIsExecuting(false);
-    }, 900);
+    setIsExecuting(false);
+    setExecutionLogs([
+      "[Barter Security Policy] Arbitrary remote Python execution is disabled on public endpoints.",
+      ">>> Use Strategy Backtesting (/quant) for live, reproducible historical backtesting in the browser,",
+      ">>> or copy the exported Python strategy template to run locally in your own Jupyter environment.",
+    ]);
   };
 
   // Portfolio assets
@@ -160,15 +148,11 @@ export default function AdvancedPlatform() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-border">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-400 mb-2">
-              <BrainCircuit className="h-3 w-3" /> V4 Advanced Quant & Machine Learning
-            </div>
-            <h1 className="text-3xl font-extrabold tracking-tight">
-              Advanced <span className="gradient-text">Platform & ML Research</span>
+            <h1 className="text-xl font-semibold tracking-tight">
+              Portfolio Optimization &amp; Risk Analytics
             </h1>
-            <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-              Modern Portfolio Theory (Markowitz Mean-Variance Efficient Frontier),
-              custom Python quant code runner, and the Universal TGT Deep Learning Engine.
+            <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
+              Markowitz mean-variance efficient frontier approximation, asset correlation matrix, and risk-return allocation across NSE equities.
             </p>
           </div>
         </div>
@@ -444,7 +428,7 @@ export default function AdvancedPlatform() {
                 <p className="text-sm text-muted-foreground mt-1">
                   The flagship deep learning model integrated from{" "}
                   <code className="text-xs bg-muted px-1.5 py-0.5 rounded text-primary">
-                    StockSensei_Universal_TGT_v3.py
+                    barter_portfolio_research.py
                   </code>
                   .
                 </p>

@@ -11,6 +11,9 @@ export interface StrategyParams {
   stopLossPct: number; // e.g. 3 for 3%
   takeProfitPct: number; // e.g. 6 for 6%
   initialCapital: number;
+  commissionPct?: number; // e.g. 0.1 for 0.10% per side
+  slippagePct?: number; // e.g. 0.05 for 0.05% per side
+  positionSizePct?: number; // e.g. 100 for 100% of available capital
 }
 
 export interface TradeLog {
@@ -18,6 +21,7 @@ export interface TradeLog {
   type: "BUY" | "SELL";
   entryDate: string;
   entryPrice: number;
+  entryCostBasis?: number;
   exitDate?: string;
   exitPrice?: number;
   returnPct?: number;
@@ -51,6 +55,14 @@ export interface BacktestResult {
   winningTrades: number;
   losingTrades: number;
   avgTradeReturnPct: number;
+  reliabilityWarning: string | null;
+  assumptions: {
+    commissionPct: number;
+    slippagePct: number;
+    positionSizePct: number;
+    barsPerYear: number;
+    elapsedYears: number;
+  };
   equityCurve: EquityPoint[];
   trades: TradeLog[];
 }
@@ -73,6 +85,10 @@ export function runBacktest(
   const rsi = calculateRSI(closes, 14);
   const bb = calculateBollingerBands(closes, 20, 2);
 
+  const commissionRate = Math.max(0, (params.commissionPct ?? 0.1) / 100);
+  const slippageRate = Math.max(0, (params.slippagePct ?? 0.05) / 100);
+  const positionFraction = Math.min(1, Math.max(0.05, (params.positionSizePct ?? 100) / 100));
+
   let cash = params.initialCapital;
   let shares = 0;
   let peakCapital = params.initialCapital;
@@ -92,21 +108,24 @@ export function runBacktest(
     if (shares > 0 && trades.length > 0) {
       const currentTrade = trades[trades.length - 1];
       if (currentTrade.status === "OPEN") {
-        const pnlPct = ((currentPrice - currentTrade.entryPrice) / currentTrade.entryPrice) * 100;
+        const grossPnlPct = ((currentPrice - currentTrade.entryPrice) / currentTrade.entryPrice) * 100;
 
         let exitReason: "STOP_LOSS" | "TAKE_PROFIT" | "SIGNAL_EXIT" | null = null;
-        if (params.stopLossPct > 0 && pnlPct <= -params.stopLossPct) {
+        if (params.stopLossPct > 0 && grossPnlPct <= -params.stopLossPct) {
           exitReason = "STOP_LOSS";
-        } else if (params.takeProfitPct > 0 && pnlPct >= params.takeProfitPct) {
+        } else if (params.takeProfitPct > 0 && grossPnlPct >= params.takeProfitPct) {
           exitReason = "TAKE_PROFIT";
         }
 
         if (exitReason) {
-          cash = shares * currentPrice;
+          const execExitPrice = currentPrice * (1 - slippageRate);
+          const netProceeds = shares * execExitPrice * (1 - commissionRate);
+          const costBasis = currentTrade.entryCostBasis ?? shares * currentTrade.entryPrice;
+          cash += netProceeds;
           currentTrade.exitDate = currentDate;
-          currentTrade.exitPrice = currentPrice;
-          currentTrade.returnPct = pnlPct;
-          currentTrade.profitOrLoss = cash - (shares * currentTrade.entryPrice);
+          currentTrade.exitPrice = +execExitPrice.toFixed(2);
+          currentTrade.profitOrLoss = +(netProceeds - costBasis).toFixed(2);
+          currentTrade.returnPct = costBasis > 0 ? +(((netProceeds - costBasis) / costBasis) * 100).toFixed(2) : 0;
           currentTrade.status = "CLOSED";
           currentTrade.reason = exitReason;
           shares = 0;
@@ -154,26 +173,33 @@ export function runBacktest(
     if (sellSignal && shares > 0) {
       const currentTrade = trades[trades.length - 1];
       if (currentTrade && currentTrade.status === "OPEN") {
-        cash = shares * currentPrice;
+        const execExitPrice = currentPrice * (1 - slippageRate);
+        const netProceeds = shares * execExitPrice * (1 - commissionRate);
+        const costBasis = currentTrade.entryCostBasis ?? shares * currentTrade.entryPrice;
+        cash += netProceeds;
         currentTrade.exitDate = currentDate;
-        currentTrade.exitPrice = currentPrice;
-        currentTrade.returnPct = ((currentPrice - currentTrade.entryPrice) / currentTrade.entryPrice) * 100;
-        currentTrade.profitOrLoss = cash - (shares * currentTrade.entryPrice);
+        currentTrade.exitPrice = +execExitPrice.toFixed(2);
+        currentTrade.profitOrLoss = +(netProceeds - costBasis).toFixed(2);
+        currentTrade.returnPct = costBasis > 0 ? +(((netProceeds - costBasis) / costBasis) * 100).toFixed(2) : 0;
         currentTrade.status = "CLOSED";
         currentTrade.reason = "SIGNAL_EXIT";
         shares = 0;
       }
     }
 
-    // Execute Buy Signal (All-in simple position sizing for demonstration)
+    // Execute Buy Signal (configurable position sizing with commission & slippage)
     if (buySignal && shares === 0 && cash > 0) {
-      shares = cash / currentPrice;
-      cash = 0;
+      const alloc = cash * positionFraction;
+      const execEntryPrice = currentPrice * (1 + slippageRate);
+      const netInvested = alloc / (1 + commissionRate);
+      shares = netInvested / execEntryPrice;
+      cash -= alloc;
       trades.push({
         id: tradeCounter++,
         type: "BUY",
         entryDate: currentDate,
-        entryPrice: currentPrice,
+        entryPrice: +execEntryPrice.toFixed(2),
+        entryCostBasis: alloc,
         status: "OPEN",
       });
     }
@@ -205,11 +231,14 @@ export function runBacktest(
     const lastBar = points[n - 1];
     const currentTrade = trades[trades.length - 1];
     if (currentTrade.status === "OPEN") {
-      cash = shares * lastBar.close;
+      const execExitPrice = lastBar.close * (1 - slippageRate);
+      const netProceeds = shares * execExitPrice * (1 - commissionRate);
+      const costBasis = currentTrade.entryCostBasis ?? shares * currentTrade.entryPrice;
+      cash += netProceeds;
       currentTrade.exitDate = lastBar.date;
-      currentTrade.exitPrice = lastBar.close;
-      currentTrade.returnPct = ((lastBar.close - currentTrade.entryPrice) / currentTrade.entryPrice) * 100;
-      currentTrade.profitOrLoss = cash - (shares * currentTrade.entryPrice);
+      currentTrade.exitPrice = +execExitPrice.toFixed(2);
+      currentTrade.profitOrLoss = +(netProceeds - costBasis).toFixed(2);
+      currentTrade.returnPct = costBasis > 0 ? +(((netProceeds - costBasis) / costBasis) * 100).toFixed(2) : 0;
       currentTrade.status = "CLOSED";
       currentTrade.reason = "END_OF_DATA";
       shares = 0;
@@ -221,11 +250,23 @@ export function runBacktest(
   const benchmarkReturnPct =
     ((equityCurve[equityCurve.length - 1].benchmarkValue - params.initialCapital) / params.initialCapital) * 100;
 
-  // Annualized metrics (assuming 252 trading days/year)
-  const years = Math.max(n / 252, 0.2);
-  const cagrPct = (Math.pow(finalCapital / params.initialCapital, 1 / years) - 1) * 100;
+  // Actual elapsed calendar years from timestamps/dates for accurate CAGR
+  const startMs = new Date(points[0].date).getTime();
+  const endMs = new Date(points[n - 1].date).getTime();
+  const elapsedDays = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs
+    ? (endMs - startMs) / (1000 * 60 * 60 * 24)
+    : (n / 252) * 365.25;
+  const years = Math.max(elapsedDays / 365.25, 1 / 52);
+  const cagrPct =
+    finalCapital > 0 && params.initialCapital > 0
+      ? (Math.pow(finalCapital / params.initialCapital, 1 / years) - 1) * 100
+      : -100;
 
-  // Daily returns for Sharpe & Sortino
+  // Detect bar frequency for annualization (daily ~252 vs weekly ~52)
+  const avgCalendarStep = n > 1 ? elapsedDays / (n - 1) : 1.45;
+  const barsPerYear = avgCalendarStep >= 5 ? 52 : 252;
+
+  // Bar returns for Sharpe & Sortino
   const dailyReturns: number[] = [];
   for (let i = 1; i < equityCurve.length; i++) {
     const prev = equityCurve[i - 1].strategyValue;
@@ -235,17 +276,17 @@ export function runBacktest(
 
   const meanDailyReturn = dailyReturns.reduce((a, b) => a + b, 0) / (dailyReturns.length || 1);
   const stdDailyReturn = Math.sqrt(
-    dailyReturns.reduce((acc, r) => acc + Math.pow(r - meanDailyReturn, 2), 0) / (dailyReturns.length || 1)
+    dailyReturns.reduce((acc, r) => acc + Math.pow(r - meanDailyReturn, 2), 0) / Math.max(1, dailyReturns.length - 1)
   );
   const downsideReturns = dailyReturns.filter((r) => r < 0);
   const downsideStd = Math.sqrt(
-    downsideReturns.reduce((acc, r) => acc + Math.pow(r, 2), 0) / (downsideReturns.length || 1)
+    downsideReturns.reduce((acc, r) => acc + Math.pow(r, 2), 0) / Math.max(1, dailyReturns.length)
   );
 
   const riskFreeRateAnnual = 0.05; // 5% risk free
-  const riskFreeDaily = riskFreeRateAnnual / 252;
-  const sharpeRatio = stdDailyReturn > 0 ? ((meanDailyReturn - riskFreeDaily) / stdDailyReturn) * Math.sqrt(252) : 0;
-  const sortinoRatio = downsideStd > 0 ? ((meanDailyReturn - riskFreeDaily) / downsideStd) * Math.sqrt(252) : 0;
+  const riskFreePerBar = riskFreeRateAnnual / barsPerYear;
+  const sharpeRatio = stdDailyReturn > 0 ? ((meanDailyReturn - riskFreePerBar) / stdDailyReturn) * Math.sqrt(barsPerYear) : 0;
+  const sortinoRatio = downsideStd > 0 ? ((meanDailyReturn - riskFreePerBar) / downsideStd) * Math.sqrt(barsPerYear) : 0;
 
   const closedTrades = trades.filter((t) => t.status === "CLOSED" && t.returnPct !== undefined);
   const winningTrades = closedTrades.filter((t) => (t.returnPct ?? 0) > 0);
@@ -260,6 +301,13 @@ export function runBacktest(
     closedTrades.length > 0
       ? closedTrades.reduce((acc, t) => acc + (t.returnPct ?? 0), 0) / closedTrades.length
       : 0;
+
+  const reliabilityWarning =
+    closedTrades.length < 5
+      ? `Low statistical reliability: only ${closedTrades.length} closed trade${closedTrades.length === 1 ? "" : "s"} in sample.`
+      : closedTrades.length < 10
+        ? `Small sample size (${closedTrades.length} trades). Interpret Sharpe and win rate with caution.`
+        : null;
 
   return {
     strategyName: params.name,
@@ -277,6 +325,14 @@ export function runBacktest(
     winningTrades: winningTrades.length,
     losingTrades: losingTrades.length,
     avgTradeReturnPct: +avgTradeReturnPct.toFixed(2),
+    reliabilityWarning,
+    assumptions: {
+      commissionPct: +(commissionRate * 100).toFixed(3),
+      slippagePct: +(slippageRate * 100).toFixed(3),
+      positionSizePct: +(positionFraction * 100).toFixed(0),
+      barsPerYear,
+      elapsedYears: +years.toFixed(2),
+    },
     equityCurve,
     trades,
   };

@@ -1,16 +1,16 @@
 export const BRAND = {
   name: "barter.",
   wordmark: "Barter",
-  tagline: "Market Intelligence & Quantitative Research",
+  tagline: "Financial Research & Quantitative Analytics",
   modules: {
-    terminal: "Barter Terminal",
+    terminal: "Barter Markets",
     research: "Barter Research",
     quant: "Barter Quant Lab",
     portfolio: "Barter Portfolio",
-    ai: "Barter AI",
+    academy: "Barter Academy",
   },
   disclaimer:
-    "Market data is sourced from Yahoo Finance and may be delayed or cached. Analytical outputs and ML forecasts are for research and educational purposes only, not investment advice.",
+    "Market quotes are delayed/end-of-day data from Yahoo Finance for research and educational use only. Barter is not a SEBI-registered investment adviser or brokerage.",
 } as const;
 
 export function getIndianMarketSession(): {

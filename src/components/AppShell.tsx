@@ -10,9 +10,7 @@ import {
   SlidersHorizontal,
   FlaskConical,
   PieChart,
-  BrainCircuit,
   BookOpen,
-  Bot,
   User,
   Bell,
   Sun,
@@ -27,11 +25,9 @@ import {
 import { BRAND, getIndianMarketSession } from "@/config/brand";
 import { SearchBar } from "@/components/SearchBar";
 import { CommandPalette } from "@/components/CommandPalette";
-import { AICopilotPanel } from "@/components/AICopilotPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAlerts } from "@/hooks/useAlerts";
-import { useCopilot } from "@/contexts/CopilotContext";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,33 +43,34 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    title: "WORKSPACE",
+    title: "PRIMARY",
     items: [
-      { label: "Overview", to: "/overview", icon: LayoutDashboard },
+      { label: "Home", to: "/", icon: LayoutDashboard },
       { label: "Markets", to: "/sectors", icon: BarChart2 },
       { label: "Watchlist", to: "/watchlist", icon: Bookmark },
       { label: "Portfolio", to: "/portfolio", icon: Briefcase },
-      { label: "News", to: "/news", icon: Newspaper },
-      { label: "Comparison", to: "/compare", icon: Scale },
+      { label: "Learn", to: "/learn", icon: BookOpen },
     ],
   },
   {
     title: "RESEARCH",
     items: [
+      { label: "Comparison", to: "/compare", icon: Scale },
       { label: "Fundamentals", to: "/stock/RELIANCE?ex=NSE", icon: TrendingUp },
       { label: "Technicals", to: "/technicals", icon: SlidersHorizontal },
       { label: "Quant Lab", to: "/quant", icon: FlaskConical },
       { label: "Portfolio Opt", to: "/advanced", icon: PieChart },
-      { label: "ML Research", to: "/advanced?tab=ml-engine", icon: BrainCircuit },
+      { label: "News", to: "/news", icon: Newspaper },
     ],
   },
-  {
-    title: "LEARNING",
-    items: [
-      { label: "Academy", to: "/learn", icon: BookOpen },
-      { label: "AI Assistant", to: "/chatbot", icon: Bot },
-    ],
-  },
+];
+
+const MOBILE_NAV = [
+  { label: "Home", to: "/", icon: LayoutDashboard },
+  { label: "Markets", to: "/sectors", icon: BarChart2 },
+  { label: "Watchlist", to: "/watchlist", icon: Bookmark },
+  { label: "Portfolio", to: "/portfolio", icon: Briefcase },
+  { label: "Quant", to: "/quant", icon: FlaskConical },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -82,7 +79,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth();
   const { theme, toggle: toggleTheme } = useTheme();
   const { alerts } = useAlerts();
-  const { toggle: toggleCopilot, isOpen: copilotOpen } = useCopilot();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -94,7 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const isActive = (to: string) => {
     const base = to.split("?")[0];
-    if (base === "/overview") return pathname === "/overview" || (pathname === "/" && Boolean(user));
+    if (base === "/") return pathname === "/" || pathname === "/overview";
     return pathname === base || (base.startsWith("/stock") && pathname.startsWith("/stock"));
   };
 
@@ -240,20 +236,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="text-muted-foreground">{session.label}</span>
             </div>
 
-            {/* AI Copilot Toggle */}
-            <button
-              onClick={toggleCopilot}
-              className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium transition ${
-                copilotOpen
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-border bg-card text-foreground hover:bg-accent"
-              }`}
-              title="Toggle Barter AI Copilot"
-            >
-              <Bot className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Copilot</span>
-            </button>
-
             {/* Notifications / Alerts */}
             <Link
               to="/watchlist"
@@ -313,10 +295,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 px-4 py-5 lg:px-6">{children}</main>
+        <main className="flex-1 px-4 py-5 pb-20 md:pb-6 lg:px-6">{children}</main>
 
         {/* Restrained Footer */}
-        <footer className="border-t border-border px-4 py-3 text-[11px] text-muted-foreground lg:px-6 flex flex-wrap items-center justify-between gap-2">
+        <footer className="border-t border-border px-4 py-3 pb-20 md:pb-3 text-[11px] text-muted-foreground lg:px-6 flex flex-wrap items-center justify-between gap-2">
           <span>
             <strong className="text-foreground">{BRAND.wordmark}</strong> — {BRAND.tagline}
           </span>
@@ -324,8 +306,30 @@ export function AppShell({ children }: { children: ReactNode }) {
         </footer>
       </div>
 
+      {/* Mobile Bottom Navigation */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-border bg-background/95 backdrop-blur-sm"
+      >
+        {MOBILE_NAV.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.to);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition ${
+                active ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
       <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} />
-      <AICopilotPanel />
     </div>
   );
 }

@@ -14,11 +14,9 @@ import {
   TrendingUp,
   FlaskConical,
   PieChart,
-  BrainCircuit,
   Newspaper,
   Scale,
   BookOpen,
-  Bot,
   Bookmark,
   Briefcase,
   Search,
@@ -31,17 +29,16 @@ interface Props {
 }
 
 const ROUTES = [
-  { label: "Market Overview", path: "/", icon: LayoutDashboard, group: "Workspace" },
-  { label: "Watchlist", path: "/watchlist", icon: Bookmark, group: "Workspace" },
-  { label: "Portfolio", path: "/portfolio", icon: Briefcase, group: "Workspace" },
-  { label: "News Wire", path: "/news", icon: Newspaper, group: "Workspace" },
-  { label: "Stock Comparison", path: "/compare", icon: Scale, group: "Workspace" },
-  { label: "Technical Workbench & Screener", path: "/technicals", icon: TrendingUp, group: "Research" },
-  { label: "Sector Overview", path: "/sectors", icon: TrendingUp, group: "Research" },
-  { label: "Quantitative Research & Backtest Lab", path: "/quant", icon: FlaskConical, group: "Quantitative" },
-  { label: "Portfolio Optimization & ML Research", path: "/advanced", icon: PieChart, group: "Quantitative" },
-  { label: "Academy", path: "/learn", icon: BookOpen, group: "Learning" },
-  { label: "Barter AI Assistant", path: "/chatbot", icon: Bot, group: "Learning" },
+  { label: "Home", path: "/", icon: LayoutDashboard, group: "Primary" },
+  { label: "Markets", path: "/sectors", icon: TrendingUp, group: "Primary" },
+  { label: "Watchlist", path: "/watchlist", icon: Bookmark, group: "Primary" },
+  { label: "Portfolio", path: "/portfolio", icon: Briefcase, group: "Primary" },
+  { label: "Learn", path: "/learn", icon: BookOpen, group: "Primary" },
+  { label: "News Wire", path: "/news", icon: Newspaper, group: "Research" },
+  { label: "Stock Comparison", path: "/compare", icon: Scale, group: "Research" },
+  { label: "Technical Analysis & Screener", path: "/technicals", icon: TrendingUp, group: "Research" },
+  { label: "Strategy Backtesting", path: "/quant", icon: FlaskConical, group: "Research" },
+  { label: "Portfolio Optimization", path: "/advanced", icon: PieChart, group: "Research" },
 ];
 
 export function CommandPalette({ open, onOpenChange }: Props) {

@@ -1,45 +1,26 @@
-import { supabase } from "@/integrations/supabase/client";
 import { ALL_INDIAN, GLOBAL_STOCKS } from "@/data/catalog";
 
-const STOCKS_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stocks`;
-const ANON = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
 async function callStocks(body: Record<string, unknown>) {
-  // Prefer GET for single-resource queries so Vercel Edge CDN caches responses across users
-  try {
-    const action = String(body.action || "");
-    const useGet = action === "quote" || action === "history" || action === "search" || action === "news";
-    let localRes: Response;
-    if (useGet) {
-      const qs = new URLSearchParams();
-      for (const [k, v] of Object.entries(body)) {
-        if (v !== undefined && v !== null) qs.set(k, String(v));
-      }
-      localRes = await fetch(`/api/stocks?${qs.toString()}`);
-    } else {
-      localRes = await fetch("/api/stocks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
+  const action = String(body.action || "");
+  const useGet = action === "quote" || action === "history" || action === "search" || action === "news";
+  let res: Response;
+  if (useGet) {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(body)) {
+      if (v !== undefined && v !== null) qs.set(k, String(v));
     }
-    if (localRes.ok) {
-      const ct = localRes.headers.get("content-type") || "";
-      if (ct.includes("application/json")) return localRes.json();
-    }
-  } catch {
-    // Fall through to Supabase Edge Function
+    res = await fetch(`/api/stocks?${qs.toString()}`);
+  } else {
+    res = await fetch("/api/stocks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
   }
-
-  const res = await fetch(STOCKS_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${ANON}`,
-    },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`Stocks ${res.status}`);
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(errText || `Market API HTTP ${res.status}`);
+  }
   return res.json();
 }
 
@@ -55,12 +36,14 @@ export interface StockQuote {
   open: number;
   high: number;
   low: number;
+  previousClose: number;
   volume: number;
   avgVolume: number;
-  marketCap: number;
-  pe: number;
-  eps: number;
-  dividendYield: number;
+  marketCap: number | null;
+  pe: number | null;
+  forwardPE?: number | null;
+  eps: number | null;
+  dividendYield: number | null;
   week52High: number;
   week52Low: number;
   rsi: number;
@@ -74,7 +57,8 @@ export interface StockQuote {
   trendType: "success" | "danger" | "neutral";
   bullishSignals: number;
   strengthScore: number;
-  aiExplanation: string;
+  lastUpdated?: string;
+  dataStatus?: "delayed" | "eod" | "cached" | "stale";
   stale: boolean;
 }
 
@@ -93,6 +77,7 @@ export interface StockHistory {
   ticker: string;
   period: string;
   points: PricePoint[];
+  dataStatus?: "historical" | "delayed";
   stale: boolean;
 }
 
@@ -108,6 +93,7 @@ export interface NewsItem {
   title: string;
   source: string;
   time: string;
+  publishedAt?: string;
   url: string;
 }
 
@@ -176,7 +162,6 @@ export const stocksApi = {
       }
     }
 
-    // Ensure direct NSE/BSE loading is always available for any unlisted/midcap/smallcap symbol
     for (const direct of resolveDirectTickerOptions(query)) {
       if (!seen.has(direct.ticker.toUpperCase())) {
         seen.add(direct.ticker.toUpperCase());
@@ -189,16 +174,16 @@ export const stocksApi = {
     callStocks({ action: "news", symbol, exchange }) as Promise<{ items: NewsItem[] }>,
 };
 
-// Currency formatter
-export function formatCurrency(value: number, currency: string = "INR"): string {
+export function formatCurrency(value: number | null | undefined, currency = "INR"): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   if (currency === "INR") {
     return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value);
   }
   return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
 }
 
-export function formatLargeNumber(num: number, currency = "INR"): string {
-  if (!num) return "—";
+export function formatLargeNumber(num: number | null | undefined, currency = "INR"): string {
+  if (num === null || num === undefined || !Number.isFinite(num) || num <= 0) return "—";
   if (currency === "INR") {
     if (num >= 1e7) return `₹${(num / 1e7).toFixed(2)} Cr`;
     if (num >= 1e5) return `₹${(num / 1e5).toFixed(2)} L`;
@@ -210,8 +195,8 @@ export function formatLargeNumber(num: number, currency = "INR"): string {
   return `$${num.toLocaleString()}`;
 }
 
-export function formatVolume(num: number): string {
-  if (!num) return "—";
+export function formatVolume(num: number | null | undefined): string {
+  if (num === null || num === undefined || !Number.isFinite(num) || num <= 0) return "—";
   if (num >= 1e7) return `${(num / 1e7).toFixed(2)} Cr`;
   if (num >= 1e5) return `${(num / 1e5).toFixed(2)} L`;
   if (num >= 1e3) return `${(num / 1e3).toFixed(1)}K`;

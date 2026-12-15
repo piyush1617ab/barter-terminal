@@ -13,7 +13,7 @@ import {
   runWalkForwardOptimization,
 } from "@/services/backtester";
 import { optimizePortfolio } from "@/services/portfolioOptimizer";
-import { searchLocalCatalog, resolveDirectTickerOptions } from "@/services/stocks";
+import { searchLocalCatalog, resolveDirectTickerOptions, formatCurrency, formatLargeNumber } from "@/services/stocks";
 import { computeFallbackTGTForecast } from "@/services/tgtInference";
 import { checkRateLimit } from "@/server/scaleUtils";
 
@@ -206,5 +206,51 @@ describe("Parameter Sweep, Walk-Forward, NSE/BSE Search & TGT Inference", () => 
     const blocked = checkRateLimit(key, 2, 10_000);
     expect(blocked.allowed).toBe(false);
     expect(blocked.retryAfterSec).toBeGreaterThanOrEqual(1);
+  });
+
+  it("computes elapsed-year CAGR and deducts commission & slippage", () => {
+    const bars = buildSyntheticBars(260);
+    // Stretch dates across 5 years (weekly step) to verify CAGR uses elapsed calendar years, not n/252
+    const weeklyBars = bars.map((b, idx) => ({
+      ...b,
+      date: new Date(Date.UTC(2020, 0, 1 + idx * 7)).toISOString().slice(0, 10),
+    }));
+    const lowFee = runBacktest(weeklyBars, {
+      name: "FeeTest0",
+      type: "ma-cross",
+      fastPeriod: 10,
+      slowPeriod: 30,
+      rsiOversold: 30,
+      rsiOverbought: 70,
+      stopLossPct: 5,
+      takeProfitPct: 12,
+      initialCapital: 100_000,
+      commissionPct: 0,
+      slippagePct: 0,
+    });
+    const withFee = runBacktest(weeklyBars, {
+      name: "FeeTest1",
+      type: "ma-cross",
+      fastPeriod: 10,
+      slowPeriod: 30,
+      rsiOversold: 30,
+      rsiOverbought: 70,
+      stopLossPct: 5,
+      takeProfitPct: 12,
+      initialCapital: 100_000,
+      commissionPct: 0.2,
+      slippagePct: 0.1,
+    });
+    expect(lowFee.assumptions.barsPerYear).toBe(52);
+    expect(lowFee.assumptions.elapsedYears).toBeGreaterThan(4.5);
+    expect(withFee.finalCapital).toBeLessThanOrEqual(lowFee.finalCapital);
+  });
+
+  it("guards currency and large number formatters against NaN and Infinity", () => {
+    expect(formatCurrency(NaN, "INR")).toBe("—");
+    expect(formatCurrency(Infinity, "USD")).toBe("—");
+    expect(formatCurrency(null, "INR")).toBe("—");
+    expect(formatLargeNumber(0, "INR")).toBe("—");
+    expect(formatLargeNumber(NaN, "USD")).toBe("—");
   });
 });

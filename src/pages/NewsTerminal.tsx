@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Bot, RefreshCw } from "lucide-react";
+import { ExternalLink, RefreshCw } from "lucide-react";
 import { stocksApi, type NewsItem } from "@/services/stocks";
 import { SearchBar } from "@/components/SearchBar";
-import { useCopilot } from "@/contexts/CopilotContext";
 import { Skeleton } from "@/components/Skeleton";
 
 const WATCH_TICKERS = [
@@ -19,7 +18,6 @@ export default function NewsTerminal() {
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("");
-  const { setResearchContext, askCopilot } = useCopilot();
 
   const loadNews = async (sym: string, ex: string) => {
     setLoading(true);
@@ -34,9 +32,8 @@ export default function NewsTerminal() {
   };
 
   useEffect(() => {
-    setResearchContext({ module: "News Wire", symbol: selected.symbol, exchange: selected.exchange });
     void loadNews(selected.symbol, selected.exchange);
-  }, [selected, setResearchContext]);
+  }, [selected]);
 
   const filtered = items.filter(
     (n) =>
@@ -49,9 +46,9 @@ export default function NewsTerminal() {
     <div className="mx-auto max-w-[1200px] space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight">Financial News Wire</h1>
+          <h1 className="text-lg font-semibold tracking-tight">Market News Wire</h1>
           <p className="text-xs text-muted-foreground">
-            Direct headlines retrieved from Yahoo Finance for {selected.label} ({selected.exchange}). Original articles are clearly separated from AI analysis.
+            Direct publisher headlines retrieved from Yahoo Finance for {selected.label} ({selected.exchange}).
           </p>
         </div>
 
@@ -72,7 +69,6 @@ export default function NewsTerminal() {
         </div>
       </div>
 
-      {/* Instrument Quick Tabs & Filter */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
           {WATCH_TICKERS.map((t) => (
@@ -97,7 +93,6 @@ export default function NewsTerminal() {
         />
       </div>
 
-      {/* Headlines Table / List */}
       <div className="rounded-md border border-border bg-card divide-y divide-border">
         {loading ? (
           <div className="p-4">
@@ -109,7 +104,7 @@ export default function NewsTerminal() {
           </div>
         ) : (
           filtered.map((item, idx) => (
-            <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 hover:bg-accent/30 transition">
+            <div key={idx} className="flex items-center justify-between gap-3 p-4 hover:bg-accent/30 transition">
               <div className="space-y-1 min-w-0">
                 <a
                   href={item.url}
@@ -128,18 +123,6 @@ export default function NewsTerminal() {
                   <span>{selected.label} ({selected.exchange})</span>
                 </div>
               </div>
-
-              <button
-                onClick={() =>
-                  askCopilot(
-                    `Analyze this headline for ${selected.label} (${selected.exchange}) and summarize potential market context: "${item.title}" (${item.source}, ${item.time})`
-                  )
-                }
-                className="shrink-0 inline-flex items-center gap-1.5 rounded border border-border bg-background px-2.5 py-1.5 text-xs font-medium hover:bg-accent"
-              >
-                <Bot className="h-3.5 w-3.5 text-primary" />
-                AI Context
-              </button>
             </div>
           ))
         )}

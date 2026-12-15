@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { LessonAITutor } from "@/components/LessonAITutor";
-import { BookOpen, ChevronRight, Calculator, Search, GraduationCap, Sparkles } from "lucide-react";
+import { BookOpen, ChevronRight, Calculator, Search, GraduationCap } from "lucide-react";
 
 interface Lesson {
   id: string;
@@ -308,7 +307,7 @@ const LESSONS: Lesson[] = [
     title: "Machine Learning in Financial Forecasting",
     summary: "How GCN, GRU, and Transformer architectures predict multi-day trends.",
     body: [
-      "Traditional models treat stocks as isolated series. Advanced architectures like Trade Sense Universal TGT use Graph Convolutional Networks (GCN) to model peer sector influence (e.g., how Reliance affects energy peers).",
+      "Traditional models treat stocks as isolated series. Graph-based quantitative models use Graph Convolutional Networks (GCN) to model peer sector influence (e.g., how Reliance affects energy peers).",
       "Gated Recurrent Units (GRU) process sequential price momentum, while Multi-Head Self-Attention Transformers capture long-range macroeconomic regime shifts.",
       "A learnable Fusion Head blends all three representations into probabilistic price trajectories and directional conviction scores.",
     ],
@@ -515,7 +514,7 @@ export default function Learn() {
 
         <div className="mt-12">
           <div className="flex items-center gap-2 mb-5">
-            <Sparkles className="h-5 w-5 text-primary" />
+            <Calculator className="h-5 w-5 text-primary" />
             <h2 className="text-2xl font-extrabold tracking-tight">Interactive Calculators</h2>
           </div>
           <div className="grid gap-5 lg:grid-cols-3">
@@ -556,7 +555,6 @@ export default function Learn() {
                 ))}
               </ul>
             </div>
-            <LessonAITutor lesson={active} />
           </div>
         </div>
       )}

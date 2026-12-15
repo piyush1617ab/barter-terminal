@@ -167,7 +167,7 @@ export default function Technicals() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-border">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400 mb-2">
-              <Zap className="h-3 w-3" /> V2 Technical Analysis Suite
+              <Zap className="h-3 w-3" /> Technical Analysis Workbench
             </div>
             <h1 className="text-3xl font-extrabold tracking-tight">
               Technical <span className="gradient-text">Workbench & Screener</span>
