@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Component, lazy, Suspense, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -35,6 +35,30 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
 });
 
+class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; message: string }> {
+  state = { hasError: false, message: "" };
+  static getDerivedStateFromError(err: Error) {
+    return { hasError: true, message: err?.message || "Unexpected rendering error" };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="mx-auto max-w-md py-16 px-4 text-center space-y-3">
+          <h2 className="text-base font-semibold">Something went wrong</h2>
+          <p className="text-xs text-muted-foreground">{this.state.message}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="rounded bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground"
+          >
+            Reload Barter
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const Fallback = () => (
   <div className="flex min-h-[60vh] items-center justify-center">
     <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -50,7 +74,8 @@ const App = () => (
             <Toaster />
             <Sonner position="bottom-right" />
             <AppShell>
-              <Suspense fallback={<Fallback />}>
+              <AppErrorBoundary>
+                <Suspense fallback={<Fallback />}>
                 <Routes>
                   <Route path="/" element={<Index />} />
                   <Route path="/overview" element={<Index />} />
@@ -75,6 +100,7 @@ const App = () => (
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </Suspense>
+              </AppErrorBoundary>
             </AppShell>
           </TooltipProvider>
         </ThemeProvider>

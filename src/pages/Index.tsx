@@ -88,6 +88,17 @@ export default function Index() {
       .sort((a, b) => b.avgChange - a.avgChange);
   }, [sectorData]);
 
+  const breadth = useMemo(() => {
+    const quotes = sectorData?.quotes || [];
+    let adv = 0;
+    let dec = 0;
+    for (const q of quotes) {
+      if (q.changePercent > 0.05) adv++;
+      else if (q.changePercent < -0.05) dec++;
+    }
+    return { adv, dec };
+  }, [sectorData]);
+
   const indexQuotes = indicesData?.quotes || [];
   const isStale = indexQuotes.some((q) => q.stale) || niftyHist?.stale;
 

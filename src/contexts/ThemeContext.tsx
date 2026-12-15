@@ -36,18 +36,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       .select("theme")
       .eq("id", user.id)
       .maybeSingle()
-      .then(({ data }) => {
-        if (data?.theme && (data.theme === "light" || data.theme === "dark")) {
-          setThemeState(data.theme as Theme);
-        }
-      })
-      .catch(() => {});
+      .then(
+        ({ data }) => {
+          if (data?.theme && (data.theme === "light" || data.theme === "dark")) {
+            setThemeState(data.theme as Theme);
+          }
+        },
+        () => {}
+      );
   }, [user]);
 
   const setTheme = (t: Theme) => {
     setThemeState(t);
     if (user && isSupabaseConfigured && !isLocalSessionUser(user)) {
-      supabase.from("profiles").update({ theme: t }).eq("id", user.id).then().catch(() => {});
+      supabase.from("profiles").update({ theme: t }).eq("id", user.id).then(() => {}, () => {});
     }
   };
 

@@ -191,7 +191,7 @@ export default function Compare() {
                         <tr key={row.label} className="border-b border-border last:border-0 hover:bg-background/40">
                           <td className="px-5 py-3 text-muted-foreground font-medium">{row.label}</td>
                           {row.values.map((v, i) => {
-                            const display = row.format ? row.format(v) : String(v);
+                            const display = row.format && typeof v === "number" ? row.format(v) : String(v);
                             const isBest = i === best;
                             const isChange = row.label === "Change %";
                             const num = typeof v === "number" ? v : null;
