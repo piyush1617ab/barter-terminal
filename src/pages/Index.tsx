@@ -17,6 +17,7 @@ import { POPULAR_INDIAN, ALL_INDIAN } from "@/data/catalog";
 import { stocksApi, formatVolume, type NewsItem } from "@/services/stocks";
 import { getIndianMarketSession } from "@/config/brand";
 import { Skeleton } from "@/components/Skeleton";
+import { toast } from "sonner";
 
 const INDEX_SYMBOLS = [
   { symbol: "^NSEI", label: "NIFTY 50", exchange: "NSE" },
@@ -29,17 +30,24 @@ export default function Index() {
   const [chartPeriod, setChartPeriod] = useState<"1mo" | "3mo" | "6mo" | "1y">("3mo");
   const [news, setNews] = useState<NewsItem[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   const { user } = useAuth();
   const { items: watchlistItems } = useWatchlist();
 
   const session = getIndianMarketSession();
 
-  const { data: indicesData, isLoading: indicesLoading, refetch: refetchIndices } = useStocks(
-    INDEX_SYMBOLS.map((i) => ({ symbol: i.symbol, exchange: i.exchange }))
-  );
+  const {
+    data: indicesData,
+    isLoading: indicesLoading,
+    refetch: refetchIndices,
+  } = useStocks(INDEX_SYMBOLS.map((i) => ({ symbol: i.symbol, exchange: i.exchange })));
 
-  const { data: niftyHist, isLoading: histLoading } = useStockHistory("^NSEI", "NSE", chartPeriod);
+  const {
+    data: niftyHist,
+    isLoading: histLoading,
+    refetch: refetchHist,
+  } = useStockHistory("^NSEI", "NSE", chartPeriod);
 
   const tableSymbols = useMemo(() => {
     if (user && watchlistItems.length > 0) {
@@ -48,30 +56,46 @@ export default function Index() {
     return POPULAR_INDIAN.slice(0, 8).map((s) => ({ symbol: s.symbol, exchange: s.exchange }));
   }, [user, watchlistItems]);
 
-  const { data: tableQuotes, isLoading: tableLoading } = useStocks(tableSymbols);
+  const {
+    data: tableQuotes,
+    isLoading: tableLoading,
+    refetch: refetchTable,
+  } = useStocks(tableSymbols);
 
-  const { data: sectorData } = useStocks(
+  const { data: sectorData, refetch: refetchSector } = useStocks(
     ALL_INDIAN.slice(0, 16).map((s) => ({ symbol: s.symbol, exchange: "NSE" }))
   );
 
-  useEffect(() => {
-    let active = true;
+  const fetchLatestNews = () => {
     setNewsLoading(true);
-    stocksApi
+    return stocksApi
       .news("RELIANCE", "NSE")
-      .then((res) => {
-        if (active) setNews(res.items || []);
-      })
-      .catch(() => {
-        if (active) setNews([]);
-      })
-      .finally(() => {
-        if (active) setNewsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+      .then((res) => setNews(res.items || []))
+      .catch(() => setNews([]))
+      .finally(() => setNewsLoading(false));
+  };
+
+  useEffect(() => {
+    void fetchLatestNews();
   }, []);
+
+  const handleRefreshAll = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        refetchIndices(),
+        refetchHist(),
+        refetchTable(),
+        refetchSector(),
+        fetchLatestNews(),
+      ]);
+      toast.success("Market data refreshed");
+    } catch {
+      toast.error("Failed to refresh market data");
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const sectorPerf = useMemo(() => {
     const quotes = sectorData?.quotes || [];
@@ -118,12 +142,14 @@ export default function Index() {
             Source: Yahoo Finance ({isStale ? "Cached" : "Delayed/EOD"})
           </span>
           <button
-            onClick={() => void refetchIndices()}
-            className="inline-flex items-center gap-1 rounded border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
-            title="Refresh market quotes"
+            type="button"
+            disabled={refreshing}
+            onClick={() => void handleRefreshAll()}
+            className="inline-flex items-center gap-1 rounded border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-60"
+            title="Refresh all market quotes, chart, and news"
           >
-            <RefreshCw className="h-3 w-3" />
-            Refresh
+            <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} />
+            {refreshing ? "Refreshing..." : "Refresh"}
           </button>
         </div>
       </div>
