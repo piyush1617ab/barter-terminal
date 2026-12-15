@@ -1,5 +1,5 @@
-import { PricePoint } from "./stocks";
-import { calculateEMA, calculateSMA, calculateRSI, calculateBollingerBands } from "./technicalAnalysis";
+import type { PricePoint } from "./stocks.js";
+import { calculateEMA, calculateSMA, calculateRSI, calculateBollingerBands } from "./technicalAnalysis.js";
 
 export interface StrategyParams {
   name: string;

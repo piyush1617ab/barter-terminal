@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { fetchQuote, fetchHistory, fetchNews } from "./yahooStocksMiddleware";
-import { computeAllIndicators } from "../services/technicalAnalysis";
-import { runBacktest, type StrategyParams } from "../services/backtester";
-import { checkRateLimit, getClientIp } from "./scaleUtils";
+import { fetchQuote, fetchHistory, fetchNews } from "./yahooStocksMiddleware.js";
+import { computeAllIndicators } from "../services/technicalAnalysis.js";
+import { runBacktest, type StrategyParams } from "../services/backtester.js";
+import { checkRateLimit, getClientIp } from "./scaleUtils.js";
 
 interface ToolTrace {
   name: string;
@@ -329,7 +329,7 @@ export function llmChatMiddleware() {
     if (!req.url?.startsWith("/api/chat")) return next();
     res.setHeader("Content-Type", "application/json");
 
-    if (req.url === "/api/chat/status") {
+    if (req.url === "/api/chat/status" || req.url?.includes("status=1")) {
       const gemini = readEnvKey("GEMINI_API_KEY");
       const openai = readEnvKey("OPENAI_API_KEY");
       res.statusCode = 200;

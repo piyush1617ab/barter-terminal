@@ -1,4 +1,4 @@
-import { PricePoint } from "./stocks";
+import type { PricePoint } from "./stocks.js";
 
 export interface TechnicalIndicators {
   sma20: number[];

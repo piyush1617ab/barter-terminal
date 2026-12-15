@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { llmChatMiddleware } from "../src/server/llmChatMiddleware";
+import { llmChatMiddleware } from "../src/server/llmChatMiddleware.js";
 
 const handler = llmChatMiddleware();
 

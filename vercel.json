@@ -4,6 +4,10 @@
   "framework": "vite",
   "rewrites": [
     {
+      "source": "/api/chat/status",
+      "destination": "/api/chat?status=1"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

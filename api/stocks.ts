@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { yahooStocksMiddleware } from "../src/server/yahooStocksMiddleware";
+import { yahooStocksMiddleware } from "../src/server/yahooStocksMiddleware.js";
 
 const handler = yahooStocksMiddleware();
 
