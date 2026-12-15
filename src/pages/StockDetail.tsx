@@ -275,20 +275,32 @@ export default function StockDetail() {
 
       {activeTab === "fundamentals" && q && (
         <div className="rounded-md border border-border bg-card p-5 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="text-sm font-semibold">Key Valuation &amp; Fundamental Metrics</h2>
-            <span className="text-[11px] text-muted-foreground">Unavailable fields display — rather than synthetic values</span>
+            <span className="text-[11px] text-muted-foreground">
+              {q.sector ? `${q.sector}${q.industry ? ` · ${q.industry}` : ""}` : "Unavailable fields display — rather than synthetic values"}
+            </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             <Stat label={<GlossaryTooltip term="Market Cap" />} value={formatLargeNumber(q.marketCap, q.currency)} />
             <Stat label={<GlossaryTooltip term="P/E Ratio" />} value={q.pe != null && Number.isFinite(q.pe) ? q.pe.toFixed(2) : "—"} />
+            <Stat label="Forward P/E" value={q.forwardPE != null && Number.isFinite(q.forwardPE) ? q.forwardPE.toFixed(2) : "—"} />
+            <Stat label="Price / Book (P/B)" value={q.pb != null && Number.isFinite(q.pb) ? q.pb.toFixed(2) : "—"} />
             <Stat label={<GlossaryTooltip term="EPS" />} value={q.eps != null && Number.isFinite(q.eps) ? formatCurrency(q.eps, q.currency) : "—"} />
             <Stat label="Dividend Yield" value={q.dividendYield != null && Number.isFinite(q.dividendYield) ? `${q.dividendYield.toFixed(2)}%` : "—"} />
+            <Stat label="Return on Equity (ROE)" value={q.roe != null && Number.isFinite(q.roe) ? `${q.roe.toFixed(2)}%` : "—"} />
+            <Stat label="Profit Margin" value={q.profitMargin != null && Number.isFinite(q.profitMargin) ? `${q.profitMargin.toFixed(2)}%` : "—"} />
+            <Stat label="Debt / Equity (%)" value={q.debtToEquity != null && Number.isFinite(q.debtToEquity) ? `${q.debtToEquity.toFixed(2)}%` : "—"} />
+            <Stat label="Total Revenue (TTM)" value={formatLargeNumber(q.revenue, q.currency)} />
             <Stat label="52W High" value={formatCurrency(q.week52High, q.currency)} />
             <Stat label="52W Low" value={formatCurrency(q.week52Low, q.currency)} />
-            <Stat label="Exchange" value={q.exchange} />
-            <Stat label="Currency" value={q.currency} />
           </div>
+          {q.businessSummary && (
+            <div className="border-t border-border pt-3 space-y-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Business Overview</div>
+              <p className="text-xs text-muted-foreground leading-relaxed">{q.businessSummary}</p>
+            </div>
+          )}
         </div>
       )}
 

@@ -4,6 +4,110 @@ import { redisGet, redisSet, getClientIp, checkRateLimit } from "./scaleUtils.js
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
+let yahooAuthCache: { ts: number; cookie: string; crumb: string } | null = null;
+async function getYahooCrumb(forceRefresh = false): Promise<{ cookie: string; crumb: string } | null> {
+  if (!forceRefresh && yahooAuthCache && Date.now() - yahooAuthCache.ts < 30 * 60_000) {
+    return yahooAuthCache;
+  }
+  try {
+    const cRes = await fetch("https://fc.yahoo.com", {
+      headers: { "User-Agent": UA },
+      signal: AbortSignal.timeout(4000),
+    });
+    const setCookie = typeof cRes.headers.getSetCookie === "function" ? cRes.headers.getSetCookie() : [];
+    const cookie = setCookie.map((s) => s.split(";")[0]).join("; ");
+    if (!cookie) return null;
+
+    const crumbRes = await fetch("https://query1.finance.yahoo.com/v1/test/getcrumb", {
+      headers: { "User-Agent": UA, Cookie: cookie },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!crumbRes.ok) return null;
+    const crumb = (await crumbRes.text()).trim();
+    if (!crumb) return null;
+
+    yahooAuthCache = { ts: Date.now(), cookie, crumb };
+    return yahooAuthCache;
+  } catch {
+    return null;
+  }
+}
+
+interface FundamentalsData {
+  marketCap: number | null;
+  pe: number | null;
+  forwardPE: number | null;
+  pb: number | null;
+  eps: number | null;
+  dividendYield: number | null;
+  roe: number | null;
+  profitMargin: number | null;
+  debtToEquity: number | null;
+  revenue: number | null;
+  sector: string | null;
+  industry: string | null;
+  businessSummary: string | null;
+}
+
+async function fetchFundamentals(ticker: string): Promise<FundamentalsData | null> {
+  return withSharedCache<FundamentalsData | null>(`fund:${ticker}`, 900, async () => {
+    let auth = await getYahooCrumb(false);
+    if (!auth) return null;
+
+    const buildUrl = (crumb: string) =>
+      `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(ticker)}?modules=price,summaryDetail,defaultKeyStatistics,financialData,assetProfile&crumb=${encodeURIComponent(crumb)}`;
+
+    let res = await fetch(buildUrl(auth.crumb), {
+      headers: { "User-Agent": UA, Cookie: auth.cookie, Accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.status === 401 || res.status === 403) {
+      auth = await getYahooCrumb(true);
+      if (!auth) return null;
+      res = await fetch(buildUrl(auth.crumb), {
+        headers: { "User-Agent": UA, Cookie: auth.cookie, Accept: "application/json" },
+        signal: AbortSignal.timeout(5000),
+      });
+    }
+    if (!res.ok) return null;
+
+    const json = (await res.json()) as { quoteSummary?: { result?: Array<Record<string, Record<string, unknown>>> } };
+    const r = json?.quoteSummary?.result?.[0];
+    if (!r) return null;
+
+    const num = (obj: unknown): number | null => {
+      const raw = (obj as { raw?: unknown } | undefined)?.raw;
+      return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+    };
+
+    const priceMod = r.price || {};
+    const detailMod = r.summaryDetail || {};
+    const statsMod = r.defaultKeyStatistics || {};
+    const finMod = r.financialData || {};
+    const profMod = r.assetProfile || {};
+
+    const divRaw = num(detailMod.dividendYield);
+    const roeRaw = num(finMod.returnOnEquity);
+    const marginRaw = num(finMod.profitMargins);
+
+    return {
+      marketCap: num(priceMod.marketCap),
+      pe: num(detailMod.trailingPE),
+      forwardPE: num(detailMod.forwardPE) ?? num(statsMod.forwardPE),
+      pb: num(statsMod.priceToBook),
+      eps: num(statsMod.trailingEps),
+      dividendYield: divRaw != null ? +(divRaw * 100).toFixed(2) : null,
+      roe: roeRaw != null ? +(roeRaw * 100).toFixed(2) : null,
+      profitMargin: marginRaw != null ? +(marginRaw * 100).toFixed(2) : null,
+      debtToEquity: num(finMod.debtToEquity),
+      revenue: num(finMod.totalRevenue),
+      sector: typeof profMod.sector === "string" ? profMod.sector : null,
+      industry: typeof profMod.industry === "string" ? profMod.industry : null,
+      businessSummary: typeof profMod.longBusinessSummary === "string" ? profMod.longBusinessSummary : null,
+    };
+  });
+}
+
 const GLOBAL_TICKERS = new Set([
   "AAPL", "GOOGL", "GOOG", "MSFT", "AMZN", "TSLA", "META", "NVDA", "NFLX", "BABA", "TSM",
   "AMD", "INTC", "ORCL", "CRM", "ADBE", "DIS", "V", "MA", "JPM", "BAC", "WMT", "NKE", "KO", "PEP",
@@ -172,14 +276,17 @@ function relativeTime(unixSec: number): string {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
-export async function fetchQuote(symbol: string, exchange: string) {
+export async function fetchQuote(symbol: string, exchange: string, includeFundamentals = false) {
   const ticker = buildTicker(symbol, exchange);
-  const cacheKey = `quote:${ticker}`;
+  const cacheKey = includeFundamentals ? `quote-full:${ticker}` : `quote:${ticker}`;
   const cached = memCache.get(cacheKey);
   if (cached && Date.now() - cached.ts < CACHE_TTL_MS) return cached.data;
 
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=1y&interval=1d`;
-  const json = await yfetch(url);
+  const [json, fund] = await Promise.all([
+    yfetch(url),
+    includeFundamentals ? fetchFundamentals(ticker).catch(() => null) : Promise.resolve(null),
+  ]);
   const result = json?.chart?.result?.[0];
   if (!result) throw new Error(`No data for ${ticker}`);
 
@@ -272,15 +379,21 @@ export async function fetchQuote(symbol: string, exchange: string) {
     previousClose: +prevClose.toFixed(2),
     volume: meta.regularMarketVolume ?? lastBar?.volume ?? 0,
     avgVolume,
-    marketCap: typeof meta.marketCap === "number" && meta.marketCap > 0 ? meta.marketCap : null,
+    marketCap: fund?.marketCap ?? (typeof meta.marketCap === "number" && meta.marketCap > 0 ? meta.marketCap : null),
     week52High: +high52.toFixed(2),
     week52Low: +low52.toFixed(2),
-    pe: null,
-    forwardPE: null,
-    eps: null,
-    dividendYield: null,
-    sector: null,
-    industry: null,
+    pe: fund?.pe != null ? +fund.pe.toFixed(2) : null,
+    forwardPE: fund?.forwardPE != null ? +fund.forwardPE.toFixed(2) : null,
+    pb: fund?.pb != null ? +fund.pb.toFixed(2) : null,
+    eps: fund?.eps != null ? +fund.eps.toFixed(2) : null,
+    dividendYield: fund?.dividendYield ?? null,
+    roe: fund?.roe ?? null,
+    profitMargin: fund?.profitMargin ?? null,
+    debtToEquity: fund?.debtToEquity != null ? +fund.debtToEquity.toFixed(2) : null,
+    revenue: fund?.revenue ?? null,
+    sector: fund?.sector ?? null,
+    industry: fund?.industry ?? null,
+    businessSummary: fund?.businessSummary ?? null,
     rsi,
     movingAvg50: sma50 ?? +price.toFixed(2),
     movingAvg200: sma200 ?? +price.toFixed(2),
@@ -505,8 +618,8 @@ export function yahooStocksMiddleware() {
 
       let result: unknown;
       if (action === "quote") {
-        result = await withSharedCache(`quote:${buildTicker(symbol, exchange)}`, 60, () =>
-          fetchQuote(symbol, exchange)
+        result = await withSharedCache(`quote-full:${buildTicker(symbol, exchange)}`, 60, () =>
+          fetchQuote(symbol, exchange, true)
         );
       } else if (action === "quotes" && Array.isArray(symbols)) {
         const settled = await Promise.allSettled(

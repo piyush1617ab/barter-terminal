@@ -42,8 +42,16 @@ export interface StockQuote {
   marketCap: number | null;
   pe: number | null;
   forwardPE?: number | null;
+  pb?: number | null;
   eps: number | null;
   dividendYield: number | null;
+  roe?: number | null;
+  profitMargin?: number | null;
+  debtToEquity?: number | null;
+  revenue?: number | null;
+  sector?: string | null;
+  industry?: string | null;
+  businessSummary?: string | null;
   week52High: number;
   week52Low: number;
   rsi: number;
