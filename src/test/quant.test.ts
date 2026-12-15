@@ -311,4 +311,13 @@ describe("Parameter Sweep, Walk-Forward, NSE/BSE Search & TGT Inference", () => 
     expect(xray.hhi).toBe(5000);
     expect(xray.diversificationLabel).toBe("Concentrated");
   });
+
+  it("includes expanded Nifty 500 constituents in local catalog search", () => {
+    const hal = searchLocalCatalog("HAL");
+    const dixon = searchLocalCatalog("DIXON");
+    const trent = searchLocalCatalog("TRENT");
+    expect(hal.some((r) => r.symbol === "HAL")).toBe(true);
+    expect(dixon.some((r) => r.symbol === "DIXON")).toBe(true);
+    expect(trent.some((r) => r.symbol === "TRENT")).toBe(true);
+  });
 });

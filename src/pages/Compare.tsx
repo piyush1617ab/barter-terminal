@@ -84,19 +84,13 @@ export default function Compare() {
       { label: "RSI (14)", values: quotes.map((q) => q.rsi), format: (v) => v.toString(), bestType: "neutral" },
       { label: "50-day MA", values: quotes.map((q) => fmtINR(q.movingAvg50, q.currency)), bestType: "neutral" },
       { label: "200-day MA", values: quotes.map((q) => fmtINR(q.movingAvg200, q.currency)), bestType: "neutral" },
-      { label: "MACD", values: quotes.map((q) => q.macd), format: (v) => v.toFixed(2), bestType: "high" },
-      { label: "Trend", values: quotes.map((q) => q.trend), bestType: "neutral" },
-      { label: "Strength Score", values: quotes.map((q) => q.strengthScore), format: (v) => `${v}/100`, bestType: "high" },
+      { label: "MACD", values: quotes.map((q) => q.macd), format: (v) => v.toFixed(2), bestType: "neutral" },
+      { label: "Trend Regime (4-Factor)", values: quotes.map((q) => `${q.trend} (${q.bullishSignals}/4)`), bestType: "neutral" },
       { label: "Volume", values: quotes.map((q) => q.volume?.toLocaleString("en-IN") || "—"), bestType: "neutral" },
     ];
   };
 
   const rows = buildRows();
-
-  const winner = useMemo(() => {
-    if (quotes.length < 2) return null;
-    return [...quotes].sort((a, b) => b.strengthScore - a.strengthScore)[0];
-  }, [quotes]);
 
   const bestIndexFor = (row: Row) => {
     if (row.bestType !== "high" || row.values.some((v) => typeof v !== "number")) return -1;
@@ -207,7 +201,7 @@ export default function Compare() {
               </div>
             </div>
 
-            {winner && (
+            {quotes.length >= 2 && (
               <div className="rounded-lg border border-border bg-card p-5 text-xs text-muted-foreground space-y-1">
                 <div className="font-semibold text-foreground">Comparison Methodology</div>
                 <p>

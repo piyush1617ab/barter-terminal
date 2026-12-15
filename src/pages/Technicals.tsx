@@ -315,10 +315,10 @@ export default function Technicals() {
                 </div>
 
                 <div className="rounded-xl border border-border bg-card p-4">
-                  <div className="text-xs text-muted-foreground">Automated Trend Bias</div>
+                  <div className="text-xs text-muted-foreground">4-Factor Trend Regime</div>
                   <div className="text-2xl font-bold mt-1 text-primary">{quote.trend}</div>
                   <div className="text-xs text-muted-foreground mt-1">
-                    {quote.strengthScore}% Technical Bullish Signals
+                    {quote.bullishSignals}/4 criteria (P&gt;50MA, 50&gt;200MA, MACD&gt;Sig, RSI 45–68)
                   </div>
                 </div>
               </div>
@@ -681,7 +681,7 @@ export default function Technicals() {
                       <th className="p-3">RSI (14)</th>
                       <th className="p-3">Trend Signal</th>
                       <th className="p-3">50 EMA Status</th>
-                      <th className="p-3">Strength Score</th>
+                      <th className="p-3">4-Factor Criteria</th>
                       <th className="p-3 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -734,7 +734,7 @@ export default function Technicals() {
                               <span className="text-rose-400 font-semibold">Below 50 EMA</span>
                             )}
                           </td>
-                          <td className="p-3 font-mono">{s.strengthScore}%</td>
+                          <td className="p-3 font-mono">{s.bullishSignals}/4</td>
                           <td className="p-3 text-right">
                             <div className="flex items-center justify-end gap-2">
                               <button

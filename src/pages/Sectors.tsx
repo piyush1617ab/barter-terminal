@@ -8,8 +8,9 @@ import { StockAvatar } from "@/components/StockAvatar";
 import { Skeleton } from "@/components/Skeleton";
 
 const UNIVERSE = [...ALL_INDIAN, ...GLOBAL_STOCKS];
-const UNIVERSE_BATCH_1 = UNIVERSE.slice(0, 22).map((s) => ({ symbol: s.symbol, exchange: s.exchange }));
-const UNIVERSE_BATCH_2 = UNIVERSE.slice(22).map((s) => ({ symbol: s.symbol, exchange: s.exchange }));
+const UNIVERSE_BATCH_1 = UNIVERSE.slice(0, 45).map((s) => ({ symbol: s.symbol, exchange: s.exchange }));
+const UNIVERSE_BATCH_2 = UNIVERSE.slice(45, 90).map((s) => ({ symbol: s.symbol, exchange: s.exchange }));
+const UNIVERSE_BATCH_3 = UNIVERSE.slice(90, 135).map((s) => ({ symbol: s.symbol, exchange: s.exchange }));
 const META_MAP = new Map(UNIVERSE.map((s) => [s.symbol, s]));
 
 const INDEX_ITEMS = [
@@ -37,10 +38,14 @@ export default function Sectors() {
   );
   const { data: data1, isLoading: loading1, refetch: refetch1, isFetching: fetching1 } = useStocks(UNIVERSE_BATCH_1);
   const { data: data2, isLoading: loading2, refetch: refetch2, isFetching: fetching2 } = useStocks(UNIVERSE_BATCH_2);
-  const isLoading = loading1 && loading2;
-  const isFetching = fetching1 || fetching2;
-  const refetch = () => Promise.all([refetch1(), refetch2()]);
-  const quotes = useMemo(() => [...(data1?.quotes || []), ...(data2?.quotes || [])], [data1, data2]);
+  const { data: data3, isLoading: loading3, refetch: refetch3, isFetching: fetching3 } = useStocks(UNIVERSE_BATCH_3);
+  const isLoading = loading1 && loading2 && loading3;
+  const isFetching = fetching1 || fetching2 || fetching3;
+  const refetch = () => Promise.all([refetch1(), refetch2(), refetch3()]);
+  const quotes = useMemo(
+    () => [...(data1?.quotes || []), ...(data2?.quotes || []), ...(data3?.quotes || [])],
+    [data1, data2, data3]
+  );
 
   const filtered = useMemo(() => {
     const qLower = query.trim().toLowerCase();

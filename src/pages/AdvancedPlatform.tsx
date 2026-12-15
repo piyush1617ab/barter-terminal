@@ -34,8 +34,7 @@ import {
   Layers,
   ArrowRight,
   Check,
-  Play,
-  Terminal,
+  Copy,
   Loader2,
 } from "lucide-react";
 import { useStockHistory } from "@/hooks/useStock";
@@ -45,8 +44,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export default function AdvancedPlatform() {
-  const [isExecuting, setIsExecuting] = useState(false);
-  const [executionLogs, setExecutionLogs] = useState<string[] | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
   const [tgtTicker, setTgtTicker] = useState<{ symbol: string; exchange: string }>({
     symbol: "RELIANCE",
     exchange: "NSE",
@@ -72,13 +70,15 @@ export default function AdvancedPlatform() {
     };
   }, [tgtHist, tgtTicker]);
 
-  const handleRunScript = () => {
-    setIsExecuting(false);
-    setExecutionLogs([
-      "[Barter Security Policy] Arbitrary remote Python execution is disabled on public endpoints.",
-      ">>> Use Strategy Backtesting (/quant) for live, reproducible historical backtesting in the browser,",
-      ">>> or copy the exported Python strategy template to run locally in your own Jupyter environment.",
-    ]);
+  const handleCopyCode = async () => {
+    const code = `# Barter Quant Strategy Definition\nimport pandas as pd\nimport numpy as np\n\ndef generate_trade_signals(df: pd.DataFrame) -> pd.Series:\n    df['ema_fast'] = df['Close'].ewm(span=20).mean()\n    df['ema_slow'] = df['Close'].ewm(span=50).mean()\n    delta = df['Close'].diff()\n    gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()\n    loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()\n    rs = gain / (loss + 1e-9)\n    df['rsi'] = 100 - (100 / (1 + rs))\n    signals = (df['ema_fast'] > df['ema_slow']) & (df['rsi'] < 65)\n    return signals.astype(int)`;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
   };
 
   // Portfolio assets
@@ -593,47 +593,25 @@ export default function AdvancedPlatform() {
               {/* Actions Bar */}
               <div className="flex items-center justify-between pt-2 flex-wrap gap-2">
                 <Button
-                  onClick={handleRunScript}
-                  disabled={isExecuting}
-                  className="gradient-primary text-white text-xs h-9 px-4 inline-flex items-center gap-1.5"
+                  variant="outline"
+                  onClick={handleCopyCode}
+                  className="text-xs h-9 px-4 inline-flex items-center gap-1.5"
                 >
-                  {isExecuting ? (
+                  {copiedCode ? (
                     <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Simulating Execution...
+                      <Check className="h-3.5 w-3.5 text-emerald-500" /> Copied Template
                     </>
                   ) : (
                     <>
-                      <Play className="h-3.5 w-3.5" /> Execute Strategy in Python Runtime
+                      <Copy className="h-3.5 w-3.5" /> Copy Strategy Template
                     </>
                   )}
                 </Button>
 
                 <span className="text-xs text-muted-foreground font-mono">
-                  Engine: vectorized backtester (252-day annualization)
+                  Read-only local reference · Remote Python execution is disabled
                 </span>
               </div>
-
-              {/* Console Output Window */}
-              {executionLogs && (
-                <div className="rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-xs text-emerald-400 space-y-1 overflow-x-auto animate-fade-in">
-                  <div className="flex items-center gap-2 text-slate-400 pb-2 border-b border-slate-800 text-[11px]">
-                    <Terminal className="h-3.5 w-3.5" />
-                    <span>stdout / Execution Console</span>
-                  </div>
-                  {executionLogs.map((line, idx) => (
-                    <div
-                      key={idx}
-                      className={
-                        line.startsWith("    ├──") || line.startsWith("    └──")
-                          ? "text-cyan-300 font-semibold"
-                          : ""
-                      }
-                    >
-                      {line}
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           </TabsContent>
         </Tabs>

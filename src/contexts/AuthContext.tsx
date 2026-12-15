@@ -16,13 +16,21 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const LOCAL_USER_KEY = "tradesense_local_user";
+const LOCAL_USER_KEY = "barter_local_user";
 const LOCAL_ACCOUNTS_KEY = "barter_local_accounts";
 
 interface LocalAccountRecord {
   email: string;
-  password: string;
+  passwordHash: string;
   name: string;
+}
+
+async function hashLocalPassword(password: string, salt: string): Promise<string> {
+  const data = new TextEncoder().encode(`${salt}:${password}`);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 function buildLocalUser(email: string, name?: string): User {
@@ -38,26 +46,36 @@ function buildLocalUser(email: string, name?: string): User {
   } as User;
 }
 
-function authenticateLocally(email: string, password: string, name?: string, isSignUp = false): { user?: User; error: string | null } {
+async function authenticateLocally(
+  email: string,
+  password: string,
+  name?: string,
+  isSignUp = false
+): Promise<{ user?: User; error: string | null }> {
   const normalized = email.trim().toLowerCase();
   if (!normalized || !password) return { error: "Email and password are required" };
   const accounts = readLocalStore<Record<string, LocalAccountRecord>>(LOCAL_ACCOUNTS_KEY, {});
   const existing = accounts[normalized];
+  const passwordHash = await hashLocalPassword(password, normalized);
 
   if (isSignUp) {
-    accounts[normalized] = { email: email.trim(), password, name: name?.trim() || email.split("@")[0] };
+    accounts[normalized] = {
+      email: email.trim(),
+      passwordHash,
+      name: name?.trim() || email.split("@")[0],
+    };
     writeLocalStore(LOCAL_ACCOUNTS_KEY, accounts);
     const localUser = buildLocalUser(email, accounts[normalized].name);
     writeLocalStore(LOCAL_USER_KEY, localUser);
     return { user: localUser, error: null };
   }
 
-  if (existing && existing.password !== password) {
+  if (existing && existing.passwordHash !== passwordHash) {
     return { error: "Invalid email or password" };
   }
   const accountName = existing?.name || name || email.split("@")[0];
   if (!existing) {
-    accounts[normalized] = { email: email.trim(), password, name: accountName };
+    accounts[normalized] = { email: email.trim(), passwordHash, name: accountName };
     writeLocalStore(LOCAL_ACCOUNTS_KEY, accounts);
   }
   const localUser = buildLocalUser(email, accountName);
@@ -120,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     }
-    const local = authenticateLocally(email, password);
+    const local = await authenticateLocally(email, password);
     if (local.user) setUser(local.user);
     return { error: local.error };
   };
@@ -146,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     }
-    const local = authenticateLocally(email, password, name, true);
+    const local = await authenticateLocally(email, password, name, true);
     if (local.user) setUser(local.user);
     return { error: local.error };
   };
@@ -182,9 +200,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!user?.email) return { error: "Not signed in" };
       const accounts = readLocalStore<Record<string, LocalAccountRecord>>(LOCAL_ACCOUNTS_KEY, {});
       const normalized = user.email.toLowerCase();
+      const passwordHash = await hashLocalPassword(password, normalized);
       accounts[normalized] = {
         email: user.email,
-        password,
+        passwordHash,
         name: user.user_metadata?.name || user.email.split("@")[0],
       };
       writeLocalStore(LOCAL_ACCOUNTS_KEY, accounts);

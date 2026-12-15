@@ -35,6 +35,7 @@ async function getYahooCrumb(forceRefresh = false): Promise<{ cookie: string; cr
 
 interface FundamentalsData {
   marketCap: number | null;
+  sharesOutstanding?: number | null;
   pe: number | null;
   forwardPE: number | null;
   pb: number | null;
@@ -50,7 +51,7 @@ interface FundamentalsData {
 }
 
 async function fetchFundamentals(ticker: string, fallbackPrice = 0): Promise<FundamentalsData | null> {
-  return withSharedCache<FundamentalsData | null>(`fund:${ticker}`, 900, async () => {
+  return withSharedCache<FundamentalsData | null>(`fund:v2:${ticker}`, 900, async () => {
     let auth = await getYahooCrumb(false);
     if (!auth) return null;
 
@@ -89,12 +90,13 @@ async function fetchFundamentals(ticker: string, fallbackPrice = 0): Promise<Fun
     const divRaw = num(detailMod.dividendYield);
     const roeRaw = num(finMod.returnOnEquity);
     const marginRaw = num(finMod.profitMargins);
-    const sharesOut = num(statsMod.sharesOutstanding);
+    const sharesOut = num(statsMod.sharesOutstanding) ?? num(statsMod.impliedSharesOutstanding);
     const refPrice = num(priceMod.regularMarketPrice) ?? fallbackPrice;
     const derivedMcap = sharesOut && refPrice > 0 ? Math.round(sharesOut * refPrice) : null;
 
     return {
       marketCap: num(priceMod.marketCap) ?? num(detailMod.marketCap) ?? derivedMcap,
+      sharesOutstanding: sharesOut,
       pe: num(detailMod.trailingPE),
       forwardPE: num(detailMod.forwardPE) ?? num(statsMod.forwardPE),
       pb: num(statsMod.priceToBook),
@@ -143,8 +145,13 @@ async function withSharedCache<T>(key: string, ttlSec: number, loader: () => Pro
         const firstKey = memCache.keys().next().value;
         if (firstKey) memCache.delete(firstKey);
       }
-      memCache.set(key, { ts: Date.now(), data: fresh });
-      void redisSet(key, fresh, ttlSec);
+      if (fresh != null) {
+        memCache.set(key, { ts: Date.now(), data: fresh });
+        void redisSet(key, fresh, ttlSec);
+      } else {
+        // Short 20s negative-cache only in memory so transient upstream misses recover quickly
+        memCache.set(key, { ts: Date.now() - Math.max(0, ttlSec - 20) * 1000, data: fresh });
+      }
       return fresh;
     } catch (err) {
       if (local) return { ...(local.data as Record<string, unknown>), stale: true } as T;
@@ -382,7 +389,10 @@ export async function fetchQuote(symbol: string, exchange: string, includeFundam
     previousClose: +prevClose.toFixed(2),
     volume: meta.regularMarketVolume ?? lastBar?.volume ?? 0,
     avgVolume,
-    marketCap: fund?.marketCap ?? (typeof meta.marketCap === "number" && meta.marketCap > 0 ? meta.marketCap : null),
+    marketCap:
+      fund?.marketCap ??
+      (typeof meta.marketCap === "number" && meta.marketCap > 0 ? meta.marketCap : null) ??
+      (fund?.sharesOutstanding && price > 0 ? Math.round(fund.sharesOutstanding * price) : null),
     week52High: +high52.toFixed(2),
     week52Low: +low52.toFixed(2),
     pe: fund?.pe != null ? +fund.pe.toFixed(2) : null,
@@ -542,8 +552,8 @@ async function searchStocks(query: string) {
 }
 
 const VERIFIED_INDIAN_NEWS_TERMS: Record<string, string[]> = {
-  RELIANCE: ["Reliance Industries", "Mukesh Ambani", "Reliance Jio", "Reliance Retail", "RIL"],
-  TCS: ["Tata Consultancy", "TCS"],
+  RELIANCE: ["Reliance Industries", "Reliance Jio", "Reliance Retail", "Mukesh Ambani", "RIL"],
+  TCS: ["Tata Consultancy Services", "Tata Consultancy", "TCS"],
   INFY: ["Infosys"],
   HDFCBANK: ["HDFC Bank"],
   ICICIBANK: ["ICICI Bank"],
@@ -556,9 +566,130 @@ const VERIFIED_INDIAN_NEWS_TERMS: Record<string, string[]> = {
   TATAMOTORS: ["Tata Motors"],
   MARUTI: ["Maruti Suzuki"],
   AXISBANK: ["Axis Bank"],
-  KOTAKBANK: ["Kotak Mahindra", "Kotak Bank"],
+  KOTAKBANK: ["Kotak Mahindra Bank", "Kotak Mahindra", "Kotak Bank"],
   HCLTECH: ["HCLTech", "HCL Technologies"],
+  HINDUNILVR: ["Hindustan Unilever", "HUL"],
+  BAJFINANCE: ["Bajaj Finance"],
+  BAJAJFINSV: ["Bajaj Finserv"],
+  TITAN: ["Titan Company", "Titan"],
+  ADANIPORTS: ["Adani Ports"],
+  ADANIENT: ["Adani Enterprises"],
+  NTPC: ["NTPC"],
+  POWERGRID: ["Power Grid"],
+  ULTRACEMCO: ["UltraTech Cement"],
+  NESTLEIND: ["Nestle India"],
+  ASIANPAINT: ["Asian Paints"],
+  "M&M": ["Mahindra & Mahindra"],
+  TATASTEEL: ["Tata Steel"],
+  JSWSTEEL: ["JSW Steel"],
+  HINDALCO: ["Hindalco"],
+  TECHM: ["Tech Mahindra"],
+  INDIGO: ["IndiGo", "InterGlobe Aviation"],
+  DLF: ["DLF"],
+  ONGC: ["ONGC", "Oil and Natural Gas"],
+  COALINDIA: ["Coal India"],
+  TRENT: ["Trent"],
+  ZOMATO: ["Zomato", "Eternal"],
+  ETERNAL: ["Eternal", "Zomato"],
+  DMART: ["DMart", "Avenue Supermarts"],
+  DRREDDY: ["Dr Reddy", "Dr. Reddy"],
+  CIPLA: ["Cipla"],
+  DIVISLAB: ["Divi's", "Divis Labs"],
+  BAJAJ_AUTO: ["Bajaj Auto"],
+  "BAJAJ-AUTO": ["Bajaj Auto"],
+  INDUSINDBK: ["IndusInd Bank"],
+  HAL: ["Hindustan Aeronautics", "HAL"],
+  BEL: ["Bharat Electronics", "BEL"],
 };
+
+function decodeXmlEntities(str: string): string {
+  return str
+    .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .trim();
+}
+
+function isDisallowedGlobalHeadline(title: string): boolean {
+  return /reliance global|reliance steel|reliance worldwide|\breli\b|tcs interactive|tcs foods/i.test(title);
+}
+
+function matchesIndianCompany(title: string, cleanSym: string, verifiedTerms?: string[]): boolean {
+  if (isDisallowedGlobalHeadline(title)) return false;
+  const lower = title.toLowerCase();
+  if (verifiedTerms && verifiedTerms.length > 0) {
+    return verifiedTerms.some((term) => {
+      const t = term.toLowerCase();
+      if (t.length <= 3) {
+        return new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(title);
+      }
+      return lower.includes(t);
+    });
+  }
+  return (
+    new RegExp(`\\b${cleanSym.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(title) ||
+    /\b(india|nse|bse|sensex|nifty|mumbai|sebi)\b/i.test(title)
+  );
+}
+
+interface NewsItem {
+  title: string;
+  source: string;
+  time: string;
+  publishedAt?: string;
+  url: string;
+}
+
+async function fetchGoogleNewsRSS(
+  rssQuery: string,
+  cleanSym: string,
+  isIndian: boolean,
+  verifiedTerms?: string[]
+): Promise<NewsItem[]> {
+  try {
+    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(rssQuery)}&hl=en-IN&gl=IN&ceid=IN:en`;
+    const res = await fetch(url, {
+      headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml, text/xml" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const itemMatches = xml.match(/<item>[\s\S]*?<\/item>/g) || [];
+    const out: NewsItem[] = [];
+
+    for (const block of itemMatches.slice(0, 25)) {
+      const rawTitle = block.match(/<title>([\s\S]*?)<\/title>/)?.[1] || "";
+      const rawLink = block.match(/<link>([\s\S]*?)<\/link>/)?.[1] || "";
+      const rawDate = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1] || "";
+      const rawSource = block.match(/<source[^>]*>([\s\S]*?)<\/source>/)?.[1] || "";
+
+      const source = decodeXmlEntities(rawSource) || "Google News";
+      let title = decodeXmlEntities(rawTitle);
+      if (source && title.endsWith(` - ${source}`)) {
+        title = title.slice(0, -(source.length + 3)).trim();
+      }
+      const link = decodeXmlEntities(rawLink);
+      if (!title || !link) continue;
+      if (isIndian && !matchesIndianCompany(title, cleanSym, verifiedTerms)) continue;
+
+      const ms = rawDate ? Date.parse(rawDate) : NaN;
+      const unixSec = Number.isFinite(ms) ? Math.floor(ms / 1000) : Math.floor(Date.now() / 1000);
+      out.push({
+        title,
+        source,
+        time: Number.isFinite(ms) ? relativeTime(unixSec) : "recent",
+        publishedAt: Number.isFinite(ms) ? new Date(ms).toISOString() : undefined,
+        url: link,
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
 
 export async function fetchNews(symbol: string, exchange: string) {
   const ticker = buildTicker(symbol, exchange);
@@ -573,40 +704,62 @@ export async function fetchNews(symbol: string, exchange: string) {
   const queries = isIndian
     ? [verifiedTerms ? `"${verifiedTerms[0]}"` : `${cleanSym} India`, ticker]
     : [ticker, cleanSym];
-  let news: Array<{ title: string; publisher?: string; providerPublishTime?: number; link: string }> = [];
+  const collected: NewsItem[] = [];
 
   for (const q of queries) {
     if (!q) continue;
-    const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=15`;
-    const json = await yfetch(url);
-    const items = (json?.news || []) as typeof news;
-    const filtered = isIndian
-      ? items.filter((n) => {
-          const title = n.title || "";
-          if (/reliance global|reliance steel|reliance worldwide|reli\b/i.test(title)) return false;
-          if (verifiedTerms) {
-            return verifiedTerms.some((term) => title.toLowerCase().includes(term.toLowerCase()));
-          }
-          return (
-            title.toLowerCase().includes(cleanSym.toLowerCase()) ||
-            /\b(india|nse|bse|sensex|nifty|mumbai)\b/i.test(title)
-          );
-        })
-      : items;
-    if (filtered.length > 0) {
-      news = filtered;
-      break;
+    try {
+      const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=15`;
+      const json = await yfetch(url);
+      const items = (json?.news || []) as Array<{
+        title: string;
+        publisher?: string;
+        providerPublishTime?: number;
+        link: string;
+      }>;
+      const filtered = isIndian
+        ? items.filter((n) => matchesIndianCompany(n.title || "", cleanSym, verifiedTerms))
+        : items;
+      for (const n of filtered) {
+        collected.push({
+          title: n.title,
+          source: n.publisher || "Market Wire",
+          time: n.providerPublishTime ? relativeTime(n.providerPublishTime) : "recent",
+          publishedAt: n.providerPublishTime ? new Date(n.providerPublishTime * 1000).toISOString() : undefined,
+          url: n.link,
+        });
+      }
+      if (collected.length >= 6) break;
+    } catch {
+      // Fallback to Google News RSS below
     }
   }
 
+  if (collected.length < 4) {
+    const primaryName = verifiedTerms ? `"${verifiedTerms[0]}"` : `"${cleanSym}"`;
+    const rssQuery = isIndian
+      ? `${primaryName} (NSE OR BSE OR shares OR stock OR India)`
+      : `${primaryName} stock`;
+    const rssItems = await fetchGoogleNewsRSS(rssQuery, cleanSym, isIndian, verifiedTerms);
+    collected.push(...rssItems);
+  }
+
+  const seen = new Set<string>();
+  const deduped = collected.filter((item) => {
+    const key = item.title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 48);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  deduped.sort((a, b) => {
+    const ta = a.publishedAt ? Date.parse(a.publishedAt) : 0;
+    const tb = b.publishedAt ? Date.parse(b.publishedAt) : 0;
+    return tb - ta;
+  });
+
   return {
-    items: news.slice(0, 8).map((n) => ({
-      title: n.title,
-      source: n.publisher || "Market Wire",
-      time: n.providerPublishTime ? relativeTime(n.providerPublishTime) : "recent",
-      publishedAt: n.providerPublishTime ? new Date(n.providerPublishTime * 1000).toISOString() : undefined,
-      url: n.link,
-    })),
+    items: deduped.slice(0, 10),
   };
 }
 
@@ -663,13 +816,13 @@ export function yahooStocksMiddleware() {
 
       let result: unknown;
       if (action === "quote") {
-        result = await withSharedCache(`quote-full:${buildTicker(symbol, exchange)}`, 60, () =>
+        result = await withSharedCache(`quote-full:v2:${buildTicker(symbol, exchange)}`, 60, () =>
           fetchQuote(symbol, exchange, true)
         );
       } else if (action === "quotes" && Array.isArray(symbols)) {
         const settled = await Promise.allSettled(
-          symbols.slice(0, 30).map((s: { symbol: string; exchange?: string }) =>
-            withSharedCache(`quote:${buildTicker(s.symbol, s.exchange || "NSE")}`, 60, () =>
+          symbols.slice(0, 50).map((s: { symbol: string; exchange?: string }) =>
+            withSharedCache(`quote:v2:${buildTicker(s.symbol, s.exchange || "NSE")}`, 60, () =>
               fetchQuote(s.symbol, s.exchange || "NSE")
             )
           )
@@ -688,7 +841,7 @@ export function yahooStocksMiddleware() {
           searchStocks(query)
         );
       } else if (action === "news") {
-        result = await withSharedCache(`news:${buildTicker(symbol, exchange)}`, 180, () =>
+        result = await withSharedCache(`news:v2:${buildTicker(symbol, exchange)}`, 300, () =>
           fetchNews(symbol, exchange)
         );
       } else {
