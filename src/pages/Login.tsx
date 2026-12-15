@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, Loader2 } from "lucide-react";
+import { Loader2, ArrowRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { BRAND } from "@/config/brand";
 import { toast } from "sonner";
 
 export default function Login() {
@@ -17,40 +18,113 @@ export default function Login() {
     const { error } = await signIn(email, password);
     setLoading(false);
     if (error) toast.error(error);
-    else { toast.success("Welcome back!"); navigate("/"); }
+    else {
+      toast.success("Signed in to Barter");
+      navigate("/");
+    }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 gradient-hero">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-elegant">
-        <Link to="/" className="flex items-center gap-2 justify-center mb-6">
-          <div className="gradient-primary flex h-10 w-10 items-center justify-center rounded-xl">
-            <Sparkles className="h-5 w-5 text-white" />
-          </div>
-          <span className="text-xl font-extrabold">Trade<span className="gradient-text">Sense</span></span>
-        </Link>
-        <h1 className="text-2xl font-extrabold tracking-tight text-center">Welcome back</h1>
-        <p className="text-sm text-muted-foreground text-center mt-1">Sign in to access your portfolio and chat history.</p>
-        <form onSubmit={submit} className="mt-6 space-y-4">
+    <div className="mx-auto flex min-h-[78vh] max-w-4xl items-center justify-center px-4 py-8 barter-enter">
+      <div className="grid w-full overflow-hidden rounded-md border border-border bg-card md:grid-cols-2">
+        {/* Left: Institutional Overview (Zerodha / Groww style) */}
+        <div className="hidden md:flex flex-col justify-between border-r border-border bg-muted/30 p-7">
           <div>
-            <label className="text-xs font-medium text-muted-foreground">Email</label>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/30 outline-none" />
-          </div>
-          <div>
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-muted-foreground">Password</label>
-              <Link to="/forgot-password" className="text-xs text-primary hover:underline">Forgot?</Link>
+            <div className="text-xl font-bold tracking-tight">{BRAND.name}</div>
+            <p className="mt-1 text-xs text-muted-foreground">{BRAND.tagline}</p>
+
+            <div className="mt-8 space-y-4">
+              <div>
+                <div className="text-xs font-semibold text-foreground">NSE, BSE &amp; Global Coverage</div>
+                <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
+                  Track Indian and global equities, indices, sector breadth, and multi-timeframe price history in one terminal.
+                </p>
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-foreground">Quantitative Backtesting Lab</div>
+                <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
+                  Simulate rules on 5Y bars with Sharpe, Sortino, drawdown, parameter sweeps, and walk-forward validation.
+                </p>
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-foreground">Portfolio Optimization &amp; AI Copilot</div>
+                <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
+                  Compute Markowitz efficient frontiers and query live market metrics with a tool-grounded research assistant.
+                </p>
+              </div>
             </div>
-            <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/30 outline-none" />
           </div>
-          <button disabled={loading} type="submit" className="w-full gradient-primary text-white rounded-xl px-5 py-2.5 font-medium shadow-md hover:opacity-90 transition disabled:opacity-60 inline-flex items-center justify-center gap-2">
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Sign in
-          </button>
-        </form>
-        <p className="text-sm text-center mt-6 text-muted-foreground">
-          Don't have an account? <Link to="/signup" className="text-primary font-medium hover:underline">Sign up</Link>
-        </p>
+
+          <div className="border-t border-border pt-4 text-[11px] text-muted-foreground">
+            Educational &amp; research terminal. Not a SEBI-registered investment adviser.
+          </div>
+        </div>
+
+        {/* Right: Clean Auth Form */}
+        <div className="relative p-7">
+          {loading && <div className="barter-progress-bar absolute inset-x-0 top-0 h-0.5 bg-border" />}
+
+          <div className="mb-6">
+            <h1 className="text-lg font-semibold tracking-tight">Sign in to Barter</h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Access your saved watchlist, portfolio holdings, and price alerts.
+            </p>
+          </div>
+
+          <form onSubmit={submit} className="space-y-4">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Email</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@domain.com"
+                className="mt-1 w-full rounded border border-border bg-background px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium text-muted-foreground">Password</label>
+                <Link to="/forgot-password" className="text-[11px] text-primary hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="mt-1 w-full rounded border border-border bg-background px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <button
+              disabled={loading}
+              type="submit"
+              className="inline-flex w-full items-center justify-center gap-2 rounded bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Signing in...
+                </>
+              ) : (
+                <>
+                  Continue
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </>
+              )}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-xs text-muted-foreground">
+            New to Barter?{" "}
+            <Link to="/signup" className="font-medium text-primary hover:underline">
+              Create an account
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

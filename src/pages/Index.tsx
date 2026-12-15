@@ -98,7 +98,7 @@ export default function Index() {
   const isStale = indexQuotes.some((q) => q.stale) || niftyHist?.stale;
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-5">
+    <div className="mx-auto max-w-[1440px] space-y-5 barter-enter">
       {/* Top Status Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
@@ -405,6 +405,48 @@ export default function Index() {
               ))}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Zerodha / Groww Style Platform Capabilities Strip */}
+      <section className="rounded-md border border-border bg-card p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+          <div>
+            <h2 className="text-sm font-semibold">Barter Research &amp; Execution Architecture</h2>
+            <p className="text-xs text-muted-foreground">
+              Built for Indian retail investors, technical traders, and quantitative researchers across NSE, BSE, and US markets.
+            </p>
+          </div>
+          <Link to="/learn" className="text-xs font-medium text-primary hover:underline">
+            Explore Academy →
+          </Link>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Link to="/stock/RELIANCE?ex=NSE" className="rounded border border-border/70 bg-background/50 p-3.5 hover:border-primary/50 transition">
+            <div className="text-xs font-semibold text-foreground">Equity Research Terminal</div>
+            <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
+              Search any NSE, BSE, or 6-digit BSE scrip code for multi-timeframe charts, key ratios, and live Yahoo Finance news.
+            </p>
+          </Link>
+          <Link to="/technicals" className="rounded border border-border/70 bg-background/50 p-3.5 hover:border-primary/50 transition">
+            <div className="text-xs font-semibold text-foreground">Technical Workbench</div>
+            <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
+              EMA ribbons, RSI(14), MACD, Bollinger Bands, candlestick pattern detection, and interactive NSE sector heatmaps.
+            </p>
+          </Link>
+          <Link to="/quant" className="rounded border border-border/70 bg-background/50 p-3.5 hover:border-primary/50 transition">
+            <div className="text-xs font-semibold text-foreground">Quantitative Backtest Lab</div>
+            <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
+              5Y strategy simulation with Sharpe, Sortino, Max Drawdown, parameter grid sweeps, and 4-fold walk-forward validation.
+            </p>
+          </Link>
+          <Link to="/advanced" className="rounded border border-border/70 bg-background/50 p-3.5 hover:border-primary/50 transition">
+            <div className="text-xs font-semibold text-foreground">Portfolio &amp; ML Forecasting</div>
+            <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
+              Markowitz mean-variance efficient frontier optimization paired with 5-day Temporal Graph Transformer trajectories.
+            </p>
+          </Link>
         </div>
       </section>
     </div>

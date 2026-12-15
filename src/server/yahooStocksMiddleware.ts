@@ -226,7 +226,25 @@ export async function fetchQuote(symbol: string, exchange: string) {
   return data;
 }
 
-export async function fetchHistory(symbol: string, exchange: string, period: string) {
+export interface HistoryPoint {
+  date: string;
+  timestamp: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface HistoryPayload {
+  symbol: string;
+  ticker: string;
+  period: string;
+  points: HistoryPoint[];
+  stale: boolean;
+}
+
+export async function fetchHistory(symbol: string, exchange: string, period: string): Promise<HistoryPayload> {
   const ticker = buildTicker(symbol, exchange);
   const rangeMap: Record<string, { range: string; interval: string }> = {
     "1w": { range: "5d", interval: "1d" },
@@ -239,7 +257,7 @@ export async function fetchHistory(symbol: string, exchange: string, period: str
   const cfg = rangeMap[period] || rangeMap["1y"];
   const cacheKey = `hist:${ticker}:${period}`;
   const cached = memCache.get(cacheKey);
-  if (cached && Date.now() - cached.ts < CACHE_TTL_MS) return cached.data;
+  if (cached && Date.now() - cached.ts < CACHE_TTL_MS) return cached.data as HistoryPayload;
 
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=${cfg.range}&interval=${cfg.interval}`;
   const json = await yfetch(url);
