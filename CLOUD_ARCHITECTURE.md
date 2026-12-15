@@ -5,7 +5,7 @@ Barter runs 100% in the cloud with zero reliance on `localhost`, local Python se
 ## 1. Architecture Overview
 
 ```
-GitHub Repository (piyush1617ab/stock-sensei-ai-05)
+GitHub Repository (piyush1617ab/barter-terminal)
    ├── .github/workflows/ci.yml      ──▶ Typecheck, ESLint, Vitest, Vite build on push/PR
    ├── .github/workflows/uptime.yml  ──▶ Scheduled 6-hourly live endpoint & data checks
    └── Vercel (barter-terminal.vercel.app)
