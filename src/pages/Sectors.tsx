@@ -1,126 +1,296 @@
-import { useState } from "react";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
-import { StockCard } from "@/components/StockCard";
-import { Skeleton } from "@/components/Skeleton";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowUpDown, ChevronDown, ChevronUp, RefreshCw, Search } from "lucide-react";
+import { ALL_INDIAN, GLOBAL_STOCKS, SECTORS } from "@/data/catalog";
 import { useStocks } from "@/hooks/useStock";
-import { SECTORS, ALL_INDIAN } from "@/data/catalog";
-import { Layers, TrendingUp, TrendingDown } from "lucide-react";
+import { formatCurrency, formatVolume } from "@/services/stocks";
+import { Skeleton } from "@/components/Skeleton";
 
-function SectorStocks({ symbols }: { symbols: string[] }) {
-  const items = symbols
-    .map((s) => ALL_INDIAN.find((x) => x.symbol === s))
-    .filter(Boolean)
-    .map((m) => ({ symbol: m!.symbol, exchange: m!.exchange }));
-  const { data, isLoading } = useStocks(items);
-  if (isLoading) {
-    return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((s) => <Skeleton key={s.symbol} height={140} />)}
-      </div>
-    );
-  }
-  const quotes = data?.quotes || [];
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {quotes.map((q) => <StockCard key={q.symbol} quote={q} />)}
-    </div>
-  );
-}
+const UNIVERSE = [...ALL_INDIAN, ...GLOBAL_STOCKS];
+const UNIVERSE_ITEMS = UNIVERSE.slice(0, 30).map((s) => ({ symbol: s.symbol, exchange: s.exchange }));
+const META_MAP = new Map(UNIVERSE.map((s) => [s.symbol, s]));
+
+const SECTOR_NAMES = ["All", ...Array.from(new Set(UNIVERSE.map((s) => s.sector)))];
+type SortKey = "symbol" | "price" | "changePercent" | "rsi" | "volume";
 
 export default function Sectors() {
-  const [activeId, setActiveId] = useState(SECTORS[0].id);
-  const active = SECTORS.find((s) => s.id === activeId)!;
+  const [exchangeFilter, setExchangeFilter] = useState<"ALL" | "NSE" | "NASDAQ">("ALL");
+  const [sectorFilter, setSectorFilter] = useState<string>("All");
+  const [rsiFilter, setRsiFilter] = useState<"ALL" | "OVERSOLD" | "NEUTRAL" | "OVERBOUGHT">("ALL");
+  const [query, setQuery] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("changePercent");
+  const [sortAsc, setSortAsc] = useState(false);
+  const [showSectorNotes, setShowSectorNotes] = useState(false);
+
+  const { data, isLoading, refetch, isFetching } = useStocks(UNIVERSE_ITEMS);
+  const quotes = data?.quotes || [];
+
+  const breadth = useMemo(() => {
+    let adv = 0;
+    let dec = 0;
+    let flat = 0;
+    for (const q of quotes) {
+      if (q.changePercent > 0.05) adv++;
+      else if (q.changePercent < -0.05) dec++;
+      else flat++;
+    }
+    return { adv, dec, flat };
+  }, [quotes]);
+
+  const filtered = useMemo(() => {
+    const qLower = query.trim().toLowerCase();
+    return quotes
+      .filter((item) => {
+        const meta = META_MAP.get(item.symbol);
+        if (exchangeFilter !== "ALL" && item.exchange !== exchangeFilter) return false;
+        if (sectorFilter !== "All" && meta?.sector !== sectorFilter) return false;
+        if (rsiFilter === "OVERSOLD" && item.rsi >= 35) return false;
+        if (rsiFilter === "NEUTRAL" && (item.rsi < 35 || item.rsi > 65)) return false;
+        if (rsiFilter === "OVERBOUGHT" && item.rsi <= 65) return false;
+        if (qLower && !item.symbol.toLowerCase().includes(qLower) && !item.name.toLowerCase().includes(qLower)) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        let diff = 0;
+        if (sortKey === "symbol") diff = a.symbol.localeCompare(b.symbol);
+        else diff = (a[sortKey] ?? 0) - (b[sortKey] ?? 0);
+        return sortAsc ? diff : -diff;
+      });
+  }, [quotes, exchangeFilter, sectorFilter, rsiFilter, query, sortKey, sortAsc]);
+
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortAsc((p) => !p);
+    else {
+      setSortKey(key);
+      setSortAsc(key === "symbol");
+    }
+  };
+
+  const activeSectorMeta = useMemo(() => {
+    if (sectorFilter === "All") return null;
+    return SECTORS.find((s) => s.name.toLowerCase().includes(sectorFilter.toLowerCase())) || null;
+  }, [sectorFilter]);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-
-      <section className="gradient-hero">
-        <div className="mx-auto max-w-6xl px-4 lg:px-6 pt-14 pb-10 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/60 px-3.5 py-1.5 text-xs font-medium text-muted-foreground">
-            <Layers className="h-3.5 w-3.5 text-primary" /> Sector Explorer
-          </div>
-          <h1 className="mt-5 text-4xl sm:text-5xl font-extrabold tracking-tight">
-            Explore <span className="gradient-text">Indian Sectors</span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-            Understand what drives each sector and discover the top stocks within it.
+    <div className="mx-auto max-w-[1400px] space-y-4">
+      {/* Compact Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <div>
+          <h1 className="text-lg font-semibold tracking-tight">Markets &amp; Equity Screener</h1>
+          <p className="text-xs text-muted-foreground">
+            Curated {UNIVERSE_ITEMS.length}-stock NSE &amp; NASDAQ screening universe · Delayed / EOD quotes
           </p>
         </div>
-      </section>
 
-      <section className="mx-auto max-w-7xl px-4 lg:px-6 py-10">
-        <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <aside className="lg:sticky lg:top-20 self-start">
-            <div className="rounded-2xl border border-border bg-card p-3 shadow-card">
-              <div className="px-2 py-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">Sectors</div>
-              <div className="mt-1 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible">
-                {SECTORS.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => setActiveId(s.id)}
-                    className={`shrink-0 flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-left whitespace-nowrap transition ${activeId === s.id ? "gradient-primary text-white shadow-md" : "text-muted-foreground hover:text-foreground hover:bg-accent"}`}
-                  >
-                    <span className="text-lg">{s.icon}</span> {s.name}
-                  </button>
-                ))}
-              </div>
+        <div className="flex items-center gap-3 text-xs">
+          <div className="hidden sm:flex items-center gap-2 rounded border border-border bg-card px-2.5 py-1 font-mono text-[11px]">
+            <span className="text-emerald-600 dark:text-emerald-400">Adv {breadth.adv}</span>
+            <span className="text-muted-foreground">·</span>
+            <span className="text-rose-600 dark:text-rose-400">Dec {breadth.dec}</span>
+            <span className="text-muted-foreground">·</span>
+            <span className="text-muted-foreground">Flat {breadth.flat}</span>
+          </div>
+          <button
+            onClick={() => refetch()}
+            className="inline-flex items-center gap-1.5 rounded border border-border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-accent"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {/* Filter Bar */}
+      <div className="rounded-md border border-border bg-card p-3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Exchange Filter */}
+            <div className="inline-flex rounded border border-border bg-background p-0.5 text-xs">
+              {(["ALL", "NSE", "NASDAQ"] as const).map((ex) => (
+                <button
+                  key={ex}
+                  onClick={() => setExchangeFilter(ex)}
+                  className={`rounded px-2.5 py-1 font-medium transition ${
+                    exchangeFilter === ex
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {ex === "ALL" ? "All Exchanges" : ex}
+                </button>
+              ))}
             </div>
-          </aside>
 
-          <div className="min-w-0">
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-card">
-              <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-3xl">{active.icon}</span>
-                    <h2 className="text-2xl font-extrabold tracking-tight">{active.name}</h2>
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">Benchmark Index: <span className="text-foreground font-semibold">{active.indexName}</span></p>
-                </div>
-              </div>
-              <p className="mt-4 text-sm leading-relaxed text-foreground/90">{active.description}</p>
+            {/* RSI Filter */}
+            <select
+              value={rsiFilter}
+              onChange={(e) => setRsiFilter(e.target.value as typeof rsiFilter)}
+              aria-label="Filter by RSI"
+              className="rounded border border-border bg-background px-2.5 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+            >
+              <option value="ALL">RSI: All</option>
+              <option value="OVERSOLD">RSI &lt; 35 (Oversold)</option>
+              <option value="NEUTRAL">RSI 35 – 65 (Neutral)</option>
+              <option value="OVERBOUGHT">RSI &gt; 65 (Overbought)</option>
+            </select>
+          </div>
 
-              <div className="mt-5">
-                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Key Drivers to Watch</div>
-                <div className="flex flex-wrap gap-2">
-                  {active.drivers.map((d) => (
-                    <span key={d} className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium">{d}</span>
+          {/* Search */}
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter ticker or company..."
+              className="w-full rounded border border-border bg-background pl-8 pr-3 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+            />
+          </div>
+        </div>
+
+        {/* Sector Pills */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {SECTOR_NAMES.map((sec) => (
+            <button
+              key={sec}
+              onClick={() => setSectorFilter(sec)}
+              className={`rounded border px-2.5 py-1 text-xs transition ${
+                sectorFilter === sec
+                  ? "border-primary bg-primary/10 text-primary font-medium"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {sec}
+            </button>
+          ))}
+        </div>
+
+        {/* Expandable Sector Context (collapsed by default) */}
+        {activeSectorMeta && (
+          <div className="border-t border-border pt-2">
+            <button
+              onClick={() => setShowSectorNotes((p) => !p)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              {showSectorNotes ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              Sector Notes: {activeSectorMeta.name} ({activeSectorMeta.indexName})
+            </button>
+            {showSectorNotes && (
+              <div className="mt-2 rounded border border-border bg-background/60 p-3 text-xs space-y-2">
+                <p className="text-muted-foreground leading-relaxed">{activeSectorMeta.description}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {activeSectorMeta.drivers.map((d) => (
+                    <span key={d} className="rounded border border-border bg-card px-2 py-0.5 text-[11px]">
+                      {d}
+                    </span>
                   ))}
                 </div>
               </div>
-            </div>
-
-            <div className="mt-8">
-              <div className="flex items-end justify-between mb-4">
-                <h3 className="text-xl font-extrabold tracking-tight">Top stocks in {active.name}</h3>
-                <span className="text-xs text-muted-foreground">{active.stocks.length} stocks</span>
-              </div>
-              <SectorStocks symbols={active.stocks} />
-            </div>
-
-            <div className="mt-8 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
-                <div className="flex items-center gap-2 text-success">
-                  <TrendingUp className="h-4 w-4" />
-                  <span className="text-xs font-bold uppercase tracking-wider">Bull case</span>
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground">When the macro drivers above turn positive, this sector typically leads the market.</p>
-              </div>
-              <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
-                <div className="flex items-center gap-2 text-danger">
-                  <TrendingDown className="h-4 w-4" />
-                  <span className="text-xs font-bold uppercase tracking-wider">Bear case</span>
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground">Watch for negative signals in the drivers above — they precede sector-wide weakness.</p>
-              </div>
-            </div>
+            )}
           </div>
-        </div>
-      </section>
+        )}
+      </div>
 
-      <Footer />
+      {/* Screener Table */}
+      <div className="rounded-md border border-border bg-card overflow-hidden">
+        {isLoading ? (
+          <div className="p-4">
+            <Skeleton height={320} />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="p-10 text-center text-xs text-muted-foreground">
+            No instruments match the current filters.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-border bg-muted/40 text-[11px] text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">
+                    <button onClick={() => toggleSort("symbol")} className="inline-flex items-center gap-1 hover:text-foreground">
+                      Instrument <ArrowUpDown className="h-3 w-3" />
+                    </button>
+                  </th>
+                  <th className="px-3 py-2.5 font-medium">Exchange</th>
+                  <th className="px-3 py-2.5 font-medium">Sector</th>
+                  <th className="px-3 py-2.5 font-medium text-right">
+                    <button onClick={() => toggleSort("price")} className="inline-flex items-center gap-1 hover:text-foreground">
+                      Price <ArrowUpDown className="h-3 w-3" />
+                    </button>
+                  </th>
+                  <th className="px-3 py-2.5 font-medium text-right">
+                    <button onClick={() => toggleSort("changePercent")} className="inline-flex items-center gap-1 hover:text-foreground">
+                      1D Change <ArrowUpDown className="h-3 w-3" />
+                    </button>
+                  </th>
+                  <th className="px-3 py-2.5 font-medium text-right">
+                    <button onClick={() => toggleSort("rsi")} className="inline-flex items-center gap-1 hover:text-foreground">
+                      RSI (14) <ArrowUpDown className="h-3 w-3" />
+                    </button>
+                  </th>
+                  <th className="px-3 py-2.5 font-medium text-right hidden md:table-cell">52W Range</th>
+                  <th className="px-3 py-2.5 font-medium text-right">
+                    <button onClick={() => toggleSort("volume")} className="inline-flex items-center gap-1 hover:text-foreground">
+                      Volume <ArrowUpDown className="h-3 w-3" />
+                    </button>
+                  </th>
+                  <th className="px-4 py-2.5 font-medium text-right">Trend</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70">
+                {filtered.map((q) => {
+                  const pos = q.changePercent >= 0;
+                  const meta = META_MAP.get(q.symbol);
+                  return (
+                    <tr key={`${q.symbol}-${q.exchange}`} className="hover:bg-accent/40 transition">
+                      <td className="px-4 py-2.5">
+                        <Link to={`/stock/${q.symbol}?ex=${q.exchange}`} className="block hover:text-primary">
+                          <div className="font-mono font-semibold text-foreground">{q.symbol}</div>
+                          <div className="text-[11px] text-muted-foreground truncate max-w-[180px]">{q.name}</div>
+                        </Link>
+                      </td>
+                      <td className="px-3 py-2.5 font-mono text-[11px] text-muted-foreground">{q.exchange}</td>
+                      <td className="px-3 py-2.5 text-[11px] text-muted-foreground">{meta?.sector || "—"}</td>
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums font-medium">
+                        {formatCurrency(q.price, q.currency)}
+                      </td>
+                      <td
+                        className={`px-3 py-2.5 text-right font-mono tabular-nums font-medium ${
+                          pos ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                        }`}
+                      >
+                        {pos ? "+" : ""}
+                        {q.changePercent.toFixed(2)}%
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums">{q.rsi.toFixed(1)}</td>
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[11px] text-muted-foreground hidden md:table-cell">
+                        {q.week52Low.toFixed(0)} – {q.week52High.toFixed(0)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-muted-foreground">
+                        {formatVolume(q.volume)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <span
+                          className={`inline-block rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
+                            q.trend === "Bullish"
+                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                              : q.trend === "Bearish"
+                                ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                                : "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          {q.trend}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
