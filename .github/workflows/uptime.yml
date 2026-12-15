@@ -1,0 +1,35 @@
+name: Production Uptime & Data Integrity Check
+
+on:
+  schedule:
+    # Run every 6 hours (zero-cost cloud monitoring via GitHub Actions; notifies repo owner on failure)
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  uptime:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify production frontend and market/news APIs
+        run: |
+          node -e '
+          (async () => {
+            const base = "https://barter-terminal.vercel.app";
+
+            const home = await fetch(base + "/", { signal: AbortSignal.timeout(10000) });
+            if (!home.ok) throw new Error("Home HTTP " + home.status);
+
+            const qRes = await fetch(base + "/api/stocks?action=quote&symbol=RELIANCE&exchange=NSE", { signal: AbortSignal.timeout(12000) });
+            if (!qRes.ok) throw new Error("Quote HTTP " + qRes.status);
+            const q = await qRes.json();
+            if (!(q.price > 0)) throw new Error("Missing RELIANCE price");
+            if (!(q.marketCap > 0)) throw new Error("Missing RELIANCE marketCap");
+
+            const nRes = await fetch(base + "/api/stocks?action=news&symbol=RELIANCE&exchange=NSE", { signal: AbortSignal.timeout(12000) });
+            if (!nRes.ok) throw new Error("News HTTP " + nRes.status);
+            const n = await nRes.json();
+            if (!Array.isArray(n.items) || n.items.length === 0) throw new Error("Empty RELIANCE news");
+
+            console.log("OK:", { price: q.price, marketCap: q.marketCap, newsCount: n.items.length });
+          })().catch((e) => { console.error(e); process.exit(1); });
+          '

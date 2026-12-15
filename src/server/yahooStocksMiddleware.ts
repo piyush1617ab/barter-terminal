@@ -50,8 +50,29 @@ interface FundamentalsData {
   businessSummary: string | null;
 }
 
+async function fetchScreenerMarketCap(cleanSym: string): Promise<number | null> {
+  for (const path of [`/company/${encodeURIComponent(cleanSym)}/consolidated/`, `/company/${encodeURIComponent(cleanSym)}/`]) {
+    try {
+      const res = await fetch(`https://www.screener.in${path}`, {
+        headers: { "User-Agent": UA, Accept: "text/html" },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (!res.ok) continue;
+      const html = await res.text();
+      const match = html.match(/Market Cap[\s\S]*?<span class="number">([\d,]+(?:\.\d+)?)<\/span>/i);
+      if (match?.[1]) {
+        const cr = Number.parseFloat(match[1].replace(/,/g, ""));
+        if (Number.isFinite(cr) && cr > 0) return Math.round(cr * 1e7);
+      }
+    } catch {
+      // Non-fatal Screener fallback miss
+    }
+  }
+  return null;
+}
+
 async function fetchFundamentals(ticker: string, fallbackPrice = 0): Promise<FundamentalsData | null> {
-  return withSharedCache<FundamentalsData | null>(`fund:v3:${ticker}`, 900, async () => {
+  return withSharedCache<FundamentalsData | null>(`fund:v4:${ticker}`, 900, async () => {
     let auth = await getYahooCrumb(false);
     if (!auth) return null;
 
@@ -114,6 +135,11 @@ async function fetchFundamentals(ticker: string, fallbackPrice = 0): Promise<Fun
       } catch {
         // Ignore v7 fallback timeout
       }
+    }
+
+    if (mcap == null && (ticker.endsWith(".NS") || ticker.endsWith(".BO"))) {
+      const cleanSym = ticker.replace(/\.(NS|BO)$/i, "");
+      mcap = await fetchScreenerMarketCap(cleanSym);
     }
 
     return {
@@ -217,18 +243,29 @@ function formatExchangeDate(unixSec: number, timeZone: string): string {
 }
 
 async function yfetch(url: string) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
-  try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": UA, Accept: "application/json" },
-      signal: controller.signal,
-    });
-    if (!res.ok) throw new Error(`Market data HTTP ${res.status}`);
-    return res.json();
-  } finally {
-    clearTimeout(timer);
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const res = await fetch(url, {
+        headers: { "User-Agent": UA, Accept: "application/json" },
+        signal: controller.signal,
+      });
+      if (res.status >= 500 && attempt === 0) {
+        await new Promise((r) => setTimeout(r, 350));
+        continue;
+      }
+      if (!res.ok) throw new Error(`Market data HTTP ${res.status}`);
+      return res.json();
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 350));
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  throw lastErr instanceof Error ? lastErr : new Error("Market data fetch failed");
 }
 
 // Wilder's smoothed RSI (identical to src/services/technicalAnalysis.ts)
@@ -660,6 +697,7 @@ function matchesIndianCompany(title: string, cleanSym: string, verifiedTerms?: s
 interface NewsItem {
   title: string;
   source: string;
+  aggregator: "Yahoo Finance" | "Google News RSS";
   time: string;
   publishedAt?: string;
   url: string;
@@ -703,6 +741,7 @@ async function fetchGoogleNewsRSS(
       out.push({
         title,
         source,
+        aggregator: "Google News RSS",
         time: Number.isFinite(ms) ? relativeTime(unixSec) : "recent",
         publishedAt: Number.isFinite(ms) ? new Date(ms).toISOString() : undefined,
         url: link,
@@ -747,6 +786,7 @@ export async function fetchNews(symbol: string, exchange: string) {
         collected.push({
           title: n.title,
           source: n.publisher || "Market Wire",
+          aggregator: "Yahoo Finance",
           time: n.providerPublishTime ? relativeTime(n.providerPublishTime) : "recent",
           publishedAt: n.providerPublishTime ? new Date(n.providerPublishTime * 1000).toISOString() : undefined,
           url: n.link,
@@ -839,7 +879,7 @@ export function yahooStocksMiddleware() {
 
       let result: unknown;
       if (action === "quote") {
-        result = await withSharedCache(`quote-full:v3:${buildTicker(symbol, exchange)}`, 60, () =>
+        result = await withSharedCache(`quote-full:v4:${buildTicker(symbol, exchange)}`, 60, () =>
           fetchQuote(symbol, exchange, true)
         );
       } else if (action === "quotes" && Array.isArray(symbols)) {
@@ -864,7 +904,7 @@ export function yahooStocksMiddleware() {
           searchStocks(query)
         );
       } else if (action === "news") {
-        result = await withSharedCache(`news:v2:${buildTicker(symbol, exchange)}`, 300, () =>
+        result = await withSharedCache(`news:v3:${buildTicker(symbol, exchange)}`, 300, () =>
           fetchNews(symbol, exchange)
         );
       } else {

@@ -116,7 +116,7 @@ export default function NewsTerminal() {
                   <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 </a>
                 <div className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
-                  <span>{item.source}</span>
+                  <span>{item.source}{item.aggregator ? ` · via ${item.aggregator}` : ""}</span>
                   <span>·</span>
                   <span>{item.time}</span>
                   <span>·</span>

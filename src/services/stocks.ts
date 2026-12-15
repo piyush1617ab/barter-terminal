@@ -100,6 +100,7 @@ export interface SearchResult {
 export interface NewsItem {
   title: string;
   source: string;
+  aggregator?: "Yahoo Finance" | "Google News RSS";
   time: string;
   publishedAt?: string;
   url: string;
