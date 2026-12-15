@@ -51,7 +51,7 @@ interface FundamentalsData {
 }
 
 async function fetchFundamentals(ticker: string, fallbackPrice = 0): Promise<FundamentalsData | null> {
-  return withSharedCache<FundamentalsData | null>(`fund:v2:${ticker}`, 900, async () => {
+  return withSharedCache<FundamentalsData | null>(`fund:v3:${ticker}`, 900, async () => {
     let auth = await getYahooCrumb(false);
     if (!auth) return null;
 
@@ -77,7 +77,7 @@ async function fetchFundamentals(ticker: string, fallbackPrice = 0): Promise<Fun
     if (!r) return null;
 
     const num = (obj: unknown): number | null => {
-      const raw = (obj as { raw?: unknown } | undefined)?.raw;
+      const raw = typeof obj === "number" ? obj : (obj as { raw?: unknown } | undefined)?.raw;
       return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
     };
 
@@ -90,12 +90,34 @@ async function fetchFundamentals(ticker: string, fallbackPrice = 0): Promise<Fun
     const divRaw = num(detailMod.dividendYield);
     const roeRaw = num(finMod.returnOnEquity);
     const marginRaw = num(finMod.profitMargins);
-    const sharesOut = num(statsMod.sharesOutstanding) ?? num(statsMod.impliedSharesOutstanding);
+    let sharesOut = num(statsMod.sharesOutstanding) ?? num(statsMod.impliedSharesOutstanding);
     const refPrice = num(priceMod.regularMarketPrice) ?? fallbackPrice;
-    const derivedMcap = sharesOut && refPrice > 0 ? Math.round(sharesOut * refPrice) : null;
+    let mcap = num(priceMod.marketCap) ?? num(detailMod.marketCap) ?? (sharesOut && refPrice > 0 ? Math.round(sharesOut * refPrice) : null);
+
+    if (mcap == null) {
+      try {
+        const v7Res = await fetch(
+          `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(ticker)}&crumb=${encodeURIComponent(auth.crumb)}`,
+          { headers: { "User-Agent": UA, Cookie: auth.cookie, Accept: "application/json" }, signal: AbortSignal.timeout(4500) }
+        );
+        if (v7Res.ok) {
+          const v7Json = (await v7Res.json()) as { quoteResponse?: { result?: Array<Record<string, unknown>> } };
+          const q0 = v7Json?.quoteResponse?.result?.[0];
+          if (q0) {
+            if (typeof q0.marketCap === "number" && Number.isFinite(q0.marketCap)) mcap = q0.marketCap;
+            else if (typeof q0.sharesOutstanding === "number" && Number.isFinite(q0.sharesOutstanding)) {
+              sharesOut = q0.sharesOutstanding;
+              if (refPrice > 0) mcap = Math.round(q0.sharesOutstanding * refPrice);
+            }
+          }
+        }
+      } catch {
+        // Ignore v7 fallback timeout
+      }
+    }
 
     return {
-      marketCap: num(priceMod.marketCap) ?? num(detailMod.marketCap) ?? derivedMcap,
+      marketCap: mcap,
       sharesOutstanding: sharesOut,
       pe: num(detailMod.trailingPE),
       forwardPE: num(detailMod.forwardPE) ?? num(statsMod.forwardPE),
@@ -667,6 +689,7 @@ async function fetchGoogleNewsRSS(
       const rawSource = block.match(/<source[^>]*>([\s\S]*?)<\/source>/)?.[1] || "";
 
       const source = decodeXmlEntities(rawSource) || "Google News";
+      if (/^(facebook|instagram|tiktok|reddit)$/i.test(source.trim())) continue;
       let title = decodeXmlEntities(rawTitle);
       if (source && title.endsWith(` - ${source}`)) {
         title = title.slice(0, -(source.length + 3)).trim();
@@ -816,7 +839,7 @@ export function yahooStocksMiddleware() {
 
       let result: unknown;
       if (action === "quote") {
-        result = await withSharedCache(`quote-full:v2:${buildTicker(symbol, exchange)}`, 60, () =>
+        result = await withSharedCache(`quote-full:v3:${buildTicker(symbol, exchange)}`, 60, () =>
           fetchQuote(symbol, exchange, true)
         );
       } else if (action === "quotes" && Array.isArray(symbols)) {
