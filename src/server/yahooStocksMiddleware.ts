@@ -49,7 +49,7 @@ interface FundamentalsData {
   businessSummary: string | null;
 }
 
-async function fetchFundamentals(ticker: string): Promise<FundamentalsData | null> {
+async function fetchFundamentals(ticker: string, fallbackPrice = 0): Promise<FundamentalsData | null> {
   return withSharedCache<FundamentalsData | null>(`fund:${ticker}`, 900, async () => {
     let auth = await getYahooCrumb(false);
     if (!auth) return null;
@@ -59,14 +59,14 @@ async function fetchFundamentals(ticker: string): Promise<FundamentalsData | nul
 
     let res = await fetch(buildUrl(auth.crumb), {
       headers: { "User-Agent": UA, Cookie: auth.cookie, Accept: "application/json" },
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(6500),
     });
     if (res.status === 401 || res.status === 403) {
       auth = await getYahooCrumb(true);
       if (!auth) return null;
       res = await fetch(buildUrl(auth.crumb), {
         headers: { "User-Agent": UA, Cookie: auth.cookie, Accept: "application/json" },
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(6500),
       });
     }
     if (!res.ok) return null;
@@ -89,9 +89,12 @@ async function fetchFundamentals(ticker: string): Promise<FundamentalsData | nul
     const divRaw = num(detailMod.dividendYield);
     const roeRaw = num(finMod.returnOnEquity);
     const marginRaw = num(finMod.profitMargins);
+    const sharesOut = num(statsMod.sharesOutstanding);
+    const refPrice = num(priceMod.regularMarketPrice) ?? fallbackPrice;
+    const derivedMcap = sharesOut && refPrice > 0 ? Math.round(sharesOut * refPrice) : null;
 
     return {
-      marketCap: num(priceMod.marketCap) ?? num(detailMod.marketCap),
+      marketCap: num(priceMod.marketCap) ?? num(detailMod.marketCap) ?? derivedMcap,
       pe: num(detailMod.trailingPE),
       forwardPE: num(detailMod.forwardPE) ?? num(statsMod.forwardPE),
       pb: num(statsMod.priceToBook),
@@ -538,24 +541,57 @@ async function searchStocks(query: string) {
   return { results: mapped.slice(0, 15) };
 }
 
+const VERIFIED_INDIAN_NEWS_TERMS: Record<string, string[]> = {
+  RELIANCE: ["Reliance Industries", "Mukesh Ambani", "Reliance Jio", "Reliance Retail", "RIL"],
+  TCS: ["Tata Consultancy", "TCS"],
+  INFY: ["Infosys"],
+  HDFCBANK: ["HDFC Bank"],
+  ICICIBANK: ["ICICI Bank"],
+  SBIN: ["State Bank of India", "SBI"],
+  ITC: ["ITC Ltd", "ITC Limited", "ITC"],
+  WIPRO: ["Wipro"],
+  BHARTIARTL: ["Bharti Airtel", "Airtel"],
+  SUNPHARMA: ["Sun Pharma", "Sun Pharmaceutical"],
+  LT: ["Larsen & Toubro", "L&T"],
+  TATAMOTORS: ["Tata Motors"],
+  MARUTI: ["Maruti Suzuki"],
+  AXISBANK: ["Axis Bank"],
+  KOTAKBANK: ["Kotak Mahindra", "Kotak Bank"],
+  HCLTECH: ["HCLTech", "HCL Technologies"],
+};
+
 export async function fetchNews(symbol: string, exchange: string) {
   const ticker = buildTicker(symbol, exchange);
-  const cleanSym = symbol.replace(/\.(NS|BO)$/i, "").replace("^", "");
+  const cleanSym = symbol.replace(/\.(NS|BO)$/i, "").replace("^", "").toUpperCase();
   const isIndian =
     ticker.endsWith(".NS") ||
     ticker.endsWith(".BO") ||
     exchange.toUpperCase() === "NSE" ||
     exchange.toUpperCase() === "BSE";
-  const queries = isIndian ? [ticker, `${cleanSym} India stock`, cleanSym] : [ticker, cleanSym];
+
+  const verifiedTerms = VERIFIED_INDIAN_NEWS_TERMS[cleanSym];
+  const queries = isIndian
+    ? [verifiedTerms ? `"${verifiedTerms[0]}"` : `${cleanSym} India`, ticker]
+    : [ticker, cleanSym];
   let news: Array<{ title: string; publisher?: string; providerPublishTime?: number; link: string }> = [];
 
   for (const q of queries) {
     if (!q) continue;
-    const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=12`;
+    const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=15`;
     const json = await yfetch(url);
     const items = (json?.news || []) as typeof news;
     const filtered = isIndian
-      ? items.filter((n) => !/reliance global|reli\b/i.test(n.title || ""))
+      ? items.filter((n) => {
+          const title = n.title || "";
+          if (/reliance global|reliance steel|reliance worldwide|reli\b/i.test(title)) return false;
+          if (verifiedTerms) {
+            return verifiedTerms.some((term) => title.toLowerCase().includes(term.toLowerCase()));
+          }
+          return (
+            title.toLowerCase().includes(cleanSym.toLowerCase()) ||
+            /\b(india|nse|bse|sensex|nifty|mumbai)\b/i.test(title)
+          );
+        })
       : items;
     if (filtered.length > 0) {
       news = filtered;

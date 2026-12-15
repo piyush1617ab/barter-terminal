@@ -8,7 +8,8 @@ import { StockAvatar } from "@/components/StockAvatar";
 import { Skeleton } from "@/components/Skeleton";
 
 const UNIVERSE = [...ALL_INDIAN, ...GLOBAL_STOCKS];
-const UNIVERSE_ITEMS = UNIVERSE.slice(0, 30).map((s) => ({ symbol: s.symbol, exchange: s.exchange }));
+const UNIVERSE_BATCH_1 = UNIVERSE.slice(0, 22).map((s) => ({ symbol: s.symbol, exchange: s.exchange }));
+const UNIVERSE_BATCH_2 = UNIVERSE.slice(22).map((s) => ({ symbol: s.symbol, exchange: s.exchange }));
 const META_MAP = new Map(UNIVERSE.map((s) => [s.symbol, s]));
 
 const INDEX_ITEMS = [
@@ -34,8 +35,12 @@ export default function Sectors() {
   const { data: idxData, isLoading: idxLoading } = useStocks(
     INDEX_ITEMS.map((i) => ({ symbol: i.symbol, exchange: i.exchange }))
   );
-  const { data, isLoading, refetch, isFetching } = useStocks(UNIVERSE_ITEMS);
-  const quotes = useMemo(() => data?.quotes || [], [data]);
+  const { data: data1, isLoading: loading1, refetch: refetch1, isFetching: fetching1 } = useStocks(UNIVERSE_BATCH_1);
+  const { data: data2, isLoading: loading2, refetch: refetch2, isFetching: fetching2 } = useStocks(UNIVERSE_BATCH_2);
+  const isLoading = loading1 && loading2;
+  const isFetching = fetching1 || fetching2;
+  const refetch = () => Promise.all([refetch1(), refetch2()]);
+  const quotes = useMemo(() => [...(data1?.quotes || []), ...(data2?.quotes || [])], [data1, data2]);
 
   const filtered = useMemo(() => {
     const qLower = query.trim().toLowerCase();
@@ -78,7 +83,7 @@ export default function Sectors() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Explore Markets</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Major Indian indices and curated {UNIVERSE_ITEMS.length}-stock screening universe · Delayed / EOD quotes
+            Major Indian indices and curated {UNIVERSE.length}-stock screening universe · Delayed / EOD quotes
           </p>
         </div>
 

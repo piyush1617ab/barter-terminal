@@ -28,6 +28,11 @@ const GLOSSARY: Record<string, string> = {
   "Nifty 50": "50-stock benchmark index of the NSE.",
   Dividend: "Cash distribution from a company to its shareholders.",
   "Book Value": "What a company would be worth if liquidated = assets minus liabilities.",
+  HHI: "Herfindahl-Hirschman Index: sum of squared portfolio weights (0–10,000); higher indicates greater concentration.",
+  "Sharpe Ratio": "Annualized excess return over the risk-free rate divided by annualized return volatility.",
+  "Sortino Ratio": "Annualized excess return divided by downside deviation (penalizing only negative volatility).",
+  CAGR: "Compound Annual Growth Rate: smoothed annualized rate of return over an elapsed multi-year period.",
+  "P/B": "Price-to-Book ratio: market price per share divided by book value per share.",
 };
 
 export function GlossaryTooltip({ term, children }: { term: string; children?: ReactNode }) {

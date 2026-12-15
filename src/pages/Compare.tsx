@@ -111,16 +111,13 @@ export default function Compare() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <section className="gradient-hero">
-        <div className="mx-auto max-w-6xl px-4 lg:px-6 pt-14 pb-10 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/60 px-3.5 py-1 text-xs font-medium text-muted-foreground">
-            <Scale className="h-3.5 w-3.5 text-primary" /> Side-by-Side Analysis
-          </div>
-          <h1 className="mt-5 text-4xl sm:text-5xl font-extrabold tracking-tight">
-            Compare Up To <span className="gradient-text">3 Stocks</span>
+      <section className="border-b border-border">
+        <div className="mx-auto max-w-6xl px-4 lg:px-6 pt-8 pb-6">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Compare Up To 3 Stocks
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-            Stack technical indicators, trends, and momentum scores side by side to pick the strongest setup.
+          <p className="mt-1 text-sm text-muted-foreground">
+            Compare price changes, 52-week ranges, moving averages, RSI(14), and MACD side by side using identical calculation parameters.
           </p>
         </div>
       </section>
@@ -211,17 +208,11 @@ export default function Compare() {
             </div>
 
             {winner && (
-              <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 flex items-center gap-4">
-                <div className="gradient-primary h-12 w-12 rounded-xl flex items-center justify-center shrink-0">
-                  <Trophy className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-primary">Strongest setup right now</div>
-                  <div className="mt-1 font-bold text-lg">{winner.symbol} — {winner.name}</div>
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    Highest strength score ({winner.strengthScore}/100) with a {winner.trend.toLowerCase()} trend. This is educational analysis only — always do your own research.
-                  </p>
-                </div>
+              <div className="rounded-lg border border-border bg-card p-5 text-xs text-muted-foreground space-y-1">
+                <div className="font-semibold text-foreground">Comparison Methodology</div>
+                <p>
+                  RSI(14) uses Wilder&apos;s smoothed moving average across 1-year daily closing prices. Moving averages (50D / 200D SMA) and MACD (12, 26, 9) are descriptive trend metrics — higher or lower values are not universal buy or sell recommendations.
+                </p>
               </div>
             )}
           </>

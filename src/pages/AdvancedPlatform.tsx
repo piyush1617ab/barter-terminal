@@ -166,7 +166,7 @@ export default function AdvancedPlatform() {
             </TabsTrigger>
             <TabsTrigger value="sandbox" className="rounded-lg text-xs font-semibold">
               <Code2 className="h-3.5 w-3.5 mr-1.5" />
-              Custom Python Quant Sandbox
+              Python Strategy Reference
             </TabsTrigger>
           </TabsList>
 
@@ -232,7 +232,7 @@ export default function AdvancedPlatform() {
 
                 <div className="grid grid-cols-2 gap-4 pt-2">
                   <div className="rounded-xl bg-background/50 border border-border p-3">
-                    <span className="text-xs text-muted-foreground">Expected Return</span>
+                    <span className="text-xs text-muted-foreground">Historical Return (Ann.)</span>
                     <div className="text-xl font-bold text-emerald-400 mt-0.5">
                       +{optResult.maxSharpePortfolio.expectedReturnPct}%
                     </div>
@@ -292,7 +292,7 @@ export default function AdvancedPlatform() {
 
                 <div className="grid grid-cols-2 gap-4 pt-2">
                   <div className="rounded-xl bg-background/50 border border-border p-3">
-                    <span className="text-xs text-muted-foreground">Expected Return</span>
+                    <span className="text-xs text-muted-foreground">Historical Return (Ann.)</span>
                     <div className="text-xl font-bold text-sky-400 mt-0.5">
                       +{optResult.minVolatilityPortfolio.expectedReturnPct}%
                     </div>
@@ -339,7 +339,7 @@ export default function AdvancedPlatform() {
                     Markowitz Efficient Frontier (Monte Carlo 400 Portfolios)
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    X-axis: Annual Volatility (Risk) · Y-axis: Expected Return · Color: Sharpe Ratio
+                    X-axis: Annualized Volatility (Risk) · Y-axis: Historical Mean Return (1Y Daily Bars) · Monte Carlo 400-portfolio approximation (not a future prediction)
                   </p>
                 </div>
               </div>
@@ -540,20 +540,20 @@ export default function AdvancedPlatform() {
                 <div>
                   <h3 className="font-bold text-base flex items-center gap-2">
                     <Code2 className="h-4 w-4 text-primary" />
-                    Custom Python Quant Sandbox
+                    Python Strategy Reference (Read-Only)
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Write and execute custom vectorbt / pandas quant strategy formulas.
+                    Read-only local vectorbt / pandas strategy template. Remote code execution is disabled.
                   </p>
                 </div>
                 <Badge variant="outline" className="text-xs font-mono">
-                  Python 3.11 Runtime
+                  Local Jupyter Template
                 </Badge>
               </div>
 
               {/* Code Editor Preview */}
               <div className="rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-xs text-slate-200 overflow-x-auto leading-relaxed">
-                <span className="text-slate-500"># Trade Sense Quant Strategy Definition</span>
+                <span className="text-slate-500"># Barter Quant Strategy Definition</span>
                 <br />
                 <span className="text-purple-400">import</span> pandas <span className="text-purple-400">as</span> pd
                 <br />
