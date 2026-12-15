@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useStock, useStockHistory } from "@/hooks/useStock";
+import { SearchBar } from "@/components/SearchBar";
 import {
   runBacktest,
   runParameterSweep,
@@ -249,22 +250,16 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
               </h3>
 
               {/* Ticker Search */}
-              <form onSubmit={handleTickerSubmit} className="space-y-1.5">
+              <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-muted-foreground">
-                  Target Asset:
+                  Target Asset: <span className="font-mono text-foreground">{selectedTicker}</span>
                 </label>
-                <div className="flex gap-2">
-                  <Input
-                    value={tickerInput}
-                    onChange={(e) => setTickerInput(e.target.value)}
-                    placeholder="e.g. SBIN, TCS..."
-                    className="h-9 text-xs bg-background"
-                  />
-                  <Button type="submit" size="sm" className="h-9 text-xs">
-                    Load
-                  </Button>
-                </div>
-              </form>
+                <SearchBar
+                  size="compact"
+                  placeholder="Search NSE/BSE/US ticker..."
+                  onSelect={(r) => setSelectedTicker(r.symbol)}
+                />
+              </div>
 
               {/* Strategy Template Selector */}
               <div className="space-y-1.5">

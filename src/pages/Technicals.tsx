@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useStock, useStockHistory, useStocks } from "@/hooks/useStock";
+import { SearchBar } from "@/components/SearchBar";
 import {
   computeAllIndicators,
   detectTechnicalPatterns,
@@ -214,17 +215,13 @@ export default function Technicals() {
           <TabsContent value="workbench" className="space-y-6">
             {/* Control Bar: Custom search + Indicator toggles */}
             <div className="rounded-2xl border border-border bg-card p-4 shadow-card flex flex-wrap items-center justify-between gap-4">
-              <form onSubmit={handleCustomSearch} className="flex items-center gap-2">
-                <Input
-                  value={tickerInput}
-                  onChange={(e) => setTickerInput(e.target.value)}
-                  placeholder="Enter ticker (e.g. SBIN)..."
-                  className="w-48 h-9 text-xs bg-background"
+              <div className="w-64">
+                <SearchBar
+                  size="compact"
+                  placeholder="Search ticker (e.g. SBIN, TCS)..."
+                  onSelect={(r) => setSelectedTicker(r.symbol)}
                 />
-                <Button type="submit" size="sm" className="h-9 text-xs">
-                  Load Chart
-                </Button>
-              </form>
+              </div>
 
               {/* Indicator Pills */}
               <div className="flex items-center gap-2 flex-wrap text-xs">
