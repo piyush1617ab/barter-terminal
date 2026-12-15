@@ -12,9 +12,11 @@ import {
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { useStocks, useStockHistory } from "@/hooks/useStock";
 import { useWatchlist } from "@/hooks/useWatchlist";
+import { usePortfolio } from "@/hooks/usePortfolio";
 import { useAuth } from "@/contexts/AuthContext";
 import { POPULAR_INDIAN, ALL_INDIAN } from "@/data/catalog";
-import { stocksApi, formatVolume, type NewsItem } from "@/services/stocks";
+import { stocksApi, formatVolume, formatCurrency, type NewsItem } from "@/services/stocks";
+import { analyzePortfolioXRay, SAMPLE_PORTFOLIO_HOLDINGS } from "@/services/portfolioXray";
 import { getIndianMarketSession } from "@/config/brand";
 import { Skeleton } from "@/components/Skeleton";
 import { toast } from "sonner";
@@ -34,6 +36,18 @@ export default function Index() {
 
   const { user } = useAuth();
   const { items: watchlistItems } = useWatchlist();
+  const { holdings: savedHoldings } = usePortfolio();
+
+  const portfolioXray = useMemo(() => {
+    const activeHoldings =
+      user && savedHoldings.length > 0
+        ? savedHoldings
+        : SAMPLE_PORTFOLIO_HOLDINGS.map((h, i) => ({ ...h, id: `home-s-${i}`, user_id: "sample" }));
+    return {
+      isSample: !user || savedHoldings.length === 0,
+      ...analyzePortfolioXRay(activeHoldings),
+    };
+  }, [user, savedHoldings]);
 
   const session = getIndianMarketSession();
 
@@ -183,15 +197,50 @@ export default function Index() {
             <Link to="/portfolio" className="text-primary hover:underline">
               Portfolio X-Ray →
             </Link>
-            <Link to="/simulator" className="text-primary hover:underline">
-              Simulator →
+            <Link to="/plan" className="text-primary hover:underline">
+              Plan &amp; SIP →
             </Link>
-            <Link to="/about" className="text-muted-foreground hover:text-foreground">
-              Beta &amp; Feedback
+            <Link to="/help" className="text-muted-foreground hover:text-foreground">
+              Methodology
             </Link>
           </div>
         </div>
       )}
+
+      {/* Portfolio Intelligence Summary Strip */}
+      <section className="rounded-md border border-border bg-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {portfolioXray.isSample ? "Sample Portfolio Summary" : "Your Portfolio Summary"}
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              · {portfolioXray.holdingsCount} holdings · HHI {portfolioXray.hhi} ({portfolioXray.diversificationLabel})
+            </span>
+          </div>
+          <div className="flex flex-wrap items-baseline gap-4 text-sm tabular-nums pt-0.5">
+            <span>
+              Value: <strong>{formatCurrency(portfolioXray.totalCurrent)}</strong>
+            </span>
+            <span className={portfolioXray.totalPnl >= 0 ? "text-gain font-medium" : "text-loss font-medium"}>
+              P&amp;L: {portfolioXray.totalPnl >= 0 ? "+" : ""}
+              {formatCurrency(portfolioXray.totalPnl)} ({portfolioXray.totalPnlPct >= 0 ? "+" : ""}
+              {portfolioXray.totalPnlPct.toFixed(2)}%)
+            </span>
+            {portfolioXray.sectors[0] && (
+              <span className="text-xs text-muted-foreground">
+                Top sector: {portfolioXray.sectors[0].sector} ({portfolioXray.sectors[0].weightPct.toFixed(1)}%)
+              </span>
+            )}
+          </div>
+        </div>
+        <Link
+          to="/portfolio"
+          className="rounded border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
+        >
+          Open Portfolio X-Ray →
+        </Link>
+      </section>
 
       {/* Benchmark Indices Grid */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

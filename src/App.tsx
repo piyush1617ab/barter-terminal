@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -66,6 +66,51 @@ const Fallback = () => (
   </div>
 );
 
+const AppRoutes = () => {
+  const { pathname } = useLocation();
+  const isPublicLanding = pathname === "/" || pathname === "/about";
+
+  const routes = (
+    <AppErrorBoundary>
+      <Suspense fallback={<Fallback />}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/about" element={<Landing />} />
+          <Route path="/home" element={<Index />} />
+          <Route path="/dashboard" element={<Index />} />
+          <Route path="/overview" element={<Index />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/stock/:symbol" element={<StockDetail />} />
+          <Route path="/health" element={<Health />} />
+          <Route path="/portfolio" element={<Portfolio />} />
+          <Route path="/plan" element={<Simulator />} />
+          <Route path="/simulator" element={<Simulator />} />
+          <Route path="/help" element={<InfoPages />} />
+          <Route path="/privacy" element={<InfoPages />} />
+          <Route path="/terms" element={<InfoPages />} />
+          <Route path="/disclosures" element={<InfoPages />} />
+          <Route path="/watchlist" element={<ProtectedRoute><Watchlist /></ProtectedRoute>} />
+          <Route path="/learn" element={<Learn />} />
+          <Route path="/news" element={<NewsTerminal />} />
+          <Route path="/technicals" element={<Technicals />} />
+          <Route path="/quant" element={<QuantLab />} />
+          <Route path="/advanced" element={<AdvancedPlatform />} />
+          <Route path="/compare" element={<Compare />} />
+          <Route path="/explore" element={<Sectors />} />
+          <Route path="/sectors" element={<Sectors />} />
+          <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </AppErrorBoundary>
+  );
+
+  return isPublicLanding ? routes : <AppShell>{routes}</AppShell>;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <BrowserRouter>
@@ -74,43 +119,7 @@ const App = () => (
           <TooltipProvider>
             <Toaster />
             <Sonner position="bottom-right" />
-            <AppShell>
-              <AppErrorBoundary>
-                <Suspense fallback={<Fallback />}>
-                <Routes>
-                  <Route path="/" element={<Landing />} />
-                  <Route path="/home" element={<Index />} />
-                  <Route path="/dashboard" element={<Index />} />
-                  <Route path="/overview" element={<Index />} />
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/signup" element={<Signup />} />
-                  <Route path="/forgot-password" element={<ForgotPassword />} />
-                  <Route path="/reset-password" element={<ResetPassword />} />
-                  <Route path="/stock/:symbol" element={<StockDetail />} />
-                  <Route path="/health" element={<Health />} />
-                  <Route path="/portfolio" element={<Portfolio />} />
-                  <Route path="/plan" element={<Simulator />} />
-                  <Route path="/simulator" element={<Simulator />} />
-                  <Route path="/about" element={<Landing />} />
-                  <Route path="/help" element={<InfoPages />} />
-                  <Route path="/privacy" element={<InfoPages />} />
-                  <Route path="/terms" element={<InfoPages />} />
-                  <Route path="/disclosures" element={<InfoPages />} />
-                  <Route path="/watchlist" element={<ProtectedRoute><Watchlist /></ProtectedRoute>} />
-                  <Route path="/learn" element={<Learn />} />
-                  <Route path="/news" element={<NewsTerminal />} />
-                  <Route path="/technicals" element={<Technicals />} />
-                  <Route path="/quant" element={<QuantLab />} />
-                  <Route path="/advanced" element={<AdvancedPlatform />} />
-                  <Route path="/compare" element={<Compare />} />
-                  <Route path="/explore" element={<Sectors />} />
-                  <Route path="/sectors" element={<Sectors />} />
-                  <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </Suspense>
-              </AppErrorBoundary>
-            </AppShell>
+            <AppRoutes />
           </TooltipProvider>
         </ThemeProvider>
       </AuthProvider>

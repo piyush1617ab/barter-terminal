@@ -71,11 +71,24 @@ export default function Simulator() {
   const [years, setYears] = useState(10);
   const [annualReturnPct, setAnnualReturnPct] = useState(12);
   const [inflationPct, setInflationPct] = useState(6);
+  const [goalCorpus, setGoalCorpus] = useState(5_000_000);
 
   const series = useMemo(
     () => simulateScenarios(lumpSum, monthlySip, years, annualReturnPct, inflationPct),
     [lumpSum, monthlySip, years, annualReturnPct, inflationPct]
   );
+
+  // Goal-based required monthly SIP calculation
+  const requiredMonthlySip = useMemo(() => {
+    const r = annualReturnPct / 100 / 12;
+    const n = years * 12;
+    const lumpFv = lumpSum * Math.pow(1 + r, n);
+    const remaining = Math.max(0, goalCorpus - lumpFv);
+    if (remaining === 0) return 0;
+    if (r <= 0) return Math.round(remaining / n);
+    const factor = ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
+    return Math.round(remaining / factor);
+  }, [goalCorpus, lumpSum, years, annualReturnPct]);
 
   const finalPoint = series[series.length - 1];
 
@@ -148,6 +161,24 @@ export default function Simulator() {
             display={`${inflationPct.toFixed(1)}% p.a.`}
             onChange={setInflationPct}
           />
+
+          <div className="border-t border-border pt-3 space-y-2">
+            <SliderInput
+              label="Target Goal Corpus"
+              value={goalCorpus}
+              min={500_000}
+              max={50_000_000}
+              step={100_000}
+              display={formatCurrency(goalCorpus)}
+              onChange={setGoalCorpus}
+            />
+            <div className="flex items-center justify-between rounded border border-border bg-secondary/40 px-3 py-2 text-xs">
+              <span className="text-muted-foreground">Required Monthly SIP:</span>
+              <span className="font-semibold tabular-nums text-foreground">
+                {formatCurrency(requiredMonthlySip)} / mo
+              </span>
+            </div>
+          </div>
 
           <div className="rounded border border-border bg-background/60 p-3 text-[11px] text-muted-foreground leading-relaxed">
             Hypothetical mathematical scenarios illustrate compounding and downside sensitivity under user-defined assumptions. They are not predictions or guarantees of future returns.

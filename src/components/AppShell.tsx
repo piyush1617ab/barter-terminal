@@ -28,6 +28,7 @@ import {
 import { BRAND, getIndianMarketSession } from "@/config/brand";
 import { SearchBar } from "@/components/SearchBar";
 import { CommandPalette } from "@/components/CommandPalette";
+import { BarterLogo } from "@/components/BarterLogo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAlerts } from "@/hooks/useAlerts";
@@ -53,15 +54,15 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Portfolio", to: "/portfolio", icon: Briefcase },
       { label: "Plan", to: "/plan", icon: Calculator },
       { label: "Learn", to: "/learn", icon: BookOpen },
-      { label: "Research Lab", to: "/quant", icon: FlaskConical },
     ],
   },
   {
-    title: "DISCOVER & TOOLS",
+    title: "RESEARCH LAB",
     items: [
       { label: "Watchlist", to: "/watchlist", icon: Bookmark },
       { label: "Comparison", to: "/compare", icon: Scale },
       { label: "Technicals", to: "/technicals", icon: SlidersHorizontal },
+      { label: "Backtesting", to: "/quant", icon: FlaskConical },
       { label: "Portfolio Opt", to: "/advanced", icon: PieChart },
       { label: "Market News", to: "/news", icon: Newspaper },
       { label: "Help & FAQ", to: "/help", icon: Info },
@@ -105,9 +106,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="space-y-5 px-2.5">
         {/* Brand row */}
         <div className="flex items-center justify-between px-2">
-          <Link to="/" className="flex items-center gap-2 font-bold tracking-tight text-foreground">
-            <span className="text-lg">{collapsed && !isMobile ? "b." : BRAND.name}</span>
-          </Link>
+          <BarterLogo to="/" compact={collapsed && !isMobile} />
           {!isMobile && (
             <button
               onClick={() => setCollapsed((v) => !v)}
