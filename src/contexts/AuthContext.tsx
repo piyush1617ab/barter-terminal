@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
+import { isFetchOrNetworkError, readLocalStore, writeLocalStore } from "@/lib/localStore";
 import type { User, Session } from "@supabase/supabase-js";
 
 interface AuthContextValue {
@@ -16,18 +17,52 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 const LOCAL_USER_KEY = "tradesense_local_user";
+const LOCAL_ACCOUNTS_KEY = "barter_local_accounts";
+
+interface LocalAccountRecord {
+  email: string;
+  password: string;
+  name: string;
+}
 
 function buildLocalUser(email: string, name?: string): User {
   return {
-    id: `local-${email.toLowerCase()}`,
+    id: `local-${email.trim().toLowerCase()}`,
     aud: "authenticated",
     role: "authenticated",
-    email,
+    email: email.trim(),
     email_confirmed_at: new Date().toISOString(),
     app_metadata: { provider: "local" },
-    user_metadata: { name: name || email.split("@")[0] },
+    user_metadata: { name: name?.trim() || email.split("@")[0] },
     created_at: new Date().toISOString(),
   } as User;
+}
+
+function authenticateLocally(email: string, password: string, name?: string, isSignUp = false): { user?: User; error: string | null } {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || !password) return { error: "Email and password are required" };
+  const accounts = readLocalStore<Record<string, LocalAccountRecord>>(LOCAL_ACCOUNTS_KEY, {});
+  const existing = accounts[normalized];
+
+  if (isSignUp) {
+    accounts[normalized] = { email: email.trim(), password, name: name?.trim() || email.split("@")[0] };
+    writeLocalStore(LOCAL_ACCOUNTS_KEY, accounts);
+    const localUser = buildLocalUser(email, accounts[normalized].name);
+    writeLocalStore(LOCAL_USER_KEY, localUser);
+    return { user: localUser, error: null };
+  }
+
+  if (existing && existing.password !== password) {
+    return { error: "Invalid email or password" };
+  }
+  const accountName = existing?.name || name || email.split("@")[0];
+  if (!existing) {
+    accounts[normalized] = { email: email.trim(), password, name: accountName };
+    writeLocalStore(LOCAL_ACCOUNTS_KEY, accounts);
+  }
+  const localUser = buildLocalUser(email, accountName);
+  writeLocalStore(LOCAL_USER_KEY, localUser);
+  return { user: localUser, error: null };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -46,14 +81,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // Set up listener FIRST
+    if (!isSupabaseConfigured) {
+      setLoading(false);
+      return;
+    }
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, sess) => {
       if (sess) {
         setSession(sess);
         setUser(sess.user);
       }
     });
-    // THEN check existing session
+
     supabase.auth.getSession().then(({ data: { session: sess } }) => {
       if (sess) {
         setSession(sess);
@@ -63,57 +102,100 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }).catch(() => {
       setLoading(false);
     });
+
     return () => subscription.unsubscribe();
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      return { error: error?.message ?? null };
-    } catch {
-      const localUser = buildLocalUser(email);
-      localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(localUser));
-      setUser(localUser);
-      return { error: null };
+    if (isSupabaseConfigured) {
+      try {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (!error) return { error: null };
+        if (!isFetchOrNetworkError(error)) {
+          return { error: error.message };
+        }
+      } catch (err) {
+        if (!isFetchOrNetworkError(err)) {
+          return { error: (err as Error)?.message || "Sign in failed" };
+        }
+      }
     }
+    const local = authenticateLocally(email, password);
+    if (local.user) setUser(local.user);
+    return { error: local.error };
   };
 
   const signUp = async (email: string, password: string, name: string) => {
-    try {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { name },
-          emailRedirectTo: `${window.location.origin}/`,
-        },
-      });
-      return { error: error?.message ?? null };
-    } catch {
-      const localUser = buildLocalUser(email, name);
-      localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(localUser));
-      setUser(localUser);
-      return { error: null };
+    if (isSupabaseConfigured) {
+      try {
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { name },
+            emailRedirectTo: `${window.location.origin}/`,
+          },
+        });
+        if (!error) return { error: null };
+        if (!isFetchOrNetworkError(error)) {
+          return { error: error.message };
+        }
+      } catch (err) {
+        if (!isFetchOrNetworkError(err)) {
+          return { error: (err as Error)?.message || "Sign up failed" };
+        }
+      }
     }
+    const local = authenticateLocally(email, password, name, true);
+    if (local.user) setUser(local.user);
+    return { error: local.error };
   };
 
   const signOut = async () => {
     localStorage.removeItem(LOCAL_USER_KEY);
     setUser(null);
     setSession(null);
-    await supabase.auth.signOut().catch(() => {});
+    if (isSupabaseConfigured) {
+      await supabase.auth.signOut().catch(() => {});
+    }
   };
 
   const resetPassword = async (email: string) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    return { error: error?.message ?? null };
+    if (!isSupabaseConfigured) {
+      return { error: "Password reset email is unavailable in offline/local mode. Sign in or create a new local profile." };
+    }
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error && isFetchOrNetworkError(error)) {
+        return { error: "Authentication server unreachable. Please sign in directly." };
+      }
+      return { error: error?.message ?? null };
+    } catch {
+      return { error: "Authentication server unreachable. Please sign in directly." };
+    }
   };
 
   const updatePassword = async (password: string) => {
-    const { error } = await supabase.auth.updateUser({ password });
-    return { error: error?.message ?? null };
+    if (!isSupabaseConfigured || user?.id?.startsWith("local-")) {
+      if (!user?.email) return { error: "Not signed in" };
+      const accounts = readLocalStore<Record<string, LocalAccountRecord>>(LOCAL_ACCOUNTS_KEY, {});
+      const normalized = user.email.toLowerCase();
+      accounts[normalized] = {
+        email: user.email,
+        password,
+        name: user.user_metadata?.name || user.email.split("@")[0],
+      };
+      writeLocalStore(LOCAL_ACCOUNTS_KEY, accounts);
+      return { error: null };
+    }
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      return { error: error?.message ?? null };
+    } catch (err) {
+      return { error: (err as Error)?.message || "Failed to update password" };
+    }
   };
 
   return (

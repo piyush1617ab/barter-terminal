@@ -3,7 +3,8 @@ import { Save, LogOut, User as UserIcon, Bell } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
+import { isFetchOrNetworkError, isLocalSessionUser, readLocalStore, writeLocalStore } from "@/lib/localStore";
 import { toast } from "sonner";
 import { useTheme } from "@/contexts/ThemeContext";
 
@@ -27,32 +28,70 @@ export default function Profile() {
 
   useEffect(() => {
     if (!user) return;
-    (async () => {
-      const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
-      if (data) {
-        setName(data.name || "");
-        setRisk(data.risk_appetite || "medium");
-        setSectors(data.preferred_sectors || []);
-        setNotif(data.notifications_enabled ?? true);
-      }
+    const localKey = `barter_profile_${user.id}`;
+    const applyLocal = () => {
+      const saved = readLocalStore<{ name?: string; risk_appetite?: string; preferred_sectors?: string[]; notifications_enabled?: boolean }>(localKey, {});
+      setName(saved.name || user.user_metadata?.name || "");
+      setRisk(saved.risk_appetite || "medium");
+      setSectors(saved.preferred_sectors || []);
+      setNotif(saved.notifications_enabled ?? true);
       setLoading(false);
+    };
+
+    if (!isSupabaseConfigured || isLocalSessionUser(user)) {
+      applyLocal();
+      return;
+    }
+
+    (async () => {
+      try {
+        const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+        if (error && isFetchOrNetworkError(error)) {
+          applyLocal();
+          return;
+        }
+        if (data) {
+          setName(data.name || "");
+          setRisk(data.risk_appetite || "medium");
+          setSectors(data.preferred_sectors || []);
+          setNotif(data.notifications_enabled ?? true);
+        }
+        setLoading(false);
+      } catch {
+        applyLocal();
+      }
     })();
   }, [user]);
 
   const save = async () => {
     if (!user) return;
     setSaving(true);
-    const { error } = await supabase.from("profiles").upsert({
+    const localKey = `barter_profile_${user.id}`;
+    const payload = {
       id: user.id,
       name,
       risk_appetite: risk,
       preferred_sectors: sectors,
       notifications_enabled: notif,
       theme,
-    });
-    setSaving(false);
-    if (error) toast.error(error.message);
-    else toast.success("Profile saved");
+    };
+    writeLocalStore(localKey, payload);
+
+    if (!isSupabaseConfigured || isLocalSessionUser(user)) {
+      setSaving(false);
+      toast.success("Profile saved");
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from("profiles").upsert(payload);
+      setSaving(false);
+      if (error && !isFetchOrNetworkError(error)) toast.error(error.message);
+      else toast.success("Profile saved");
+    } catch {
+      setSaving(false);
+      toast.success("Profile saved");
+    }
   };
 
   const toggleSector = (s: string) =>

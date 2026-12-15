@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
+import { isLocalSessionUser } from "@/lib/localStore";
 import { useAuth } from "./AuthContext";
 
 type Theme = "light" | "dark";
@@ -29,7 +30,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Sync from profile when logged in
   useEffect(() => {
-    if (!user) return;
+    if (!user || !isSupabaseConfigured || isLocalSessionUser(user)) return;
     supabase
       .from("profiles")
       .select("theme")
@@ -39,13 +40,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         if (data?.theme && (data.theme === "light" || data.theme === "dark")) {
           setThemeState(data.theme as Theme);
         }
-      });
+      })
+      .catch(() => {});
   }, [user]);
 
   const setTheme = (t: Theme) => {
     setThemeState(t);
-    if (user) {
-      supabase.from("profiles").update({ theme: t }).eq("id", user.id).then();
+    if (user && isSupabaseConfigured && !isLocalSessionUser(user)) {
+      supabase.from("profiles").update({ theme: t }).eq("id", user.id).then().catch(() => {});
     }
   };
 
