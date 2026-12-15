@@ -157,13 +157,11 @@ export default function QuantLab() {
 # Barter Quant Strategy: ${strategyType.toUpperCase()}
 # Target Asset: ${selectedTicker}
 # ========================================================
-import yfinance as yf
 import pandas as pd
 import numpy as np
 
-# 1. Download Historical OHLCV Data
-ticker = "${selectedTicker}.NS"
-df = yf.download(ticker, period="5y", interval="1d")
+# 1. Load Historical OHLCV Data (CSV exported from Barter)
+df = pd.read_csv("${selectedTicker}_daily.csv", parse_dates=["date"], index_col="date")
 
 # 2. Compute Strategy Indicators
 ${
@@ -405,7 +403,7 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
               {showPythonCode && (
                 <div className="space-y-2 pt-2 border-t border-border">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>pandas + yfinance</span>
+                    <span>Python · pandas</span>
                     <button
                       onClick={copyCode}
                       className="inline-flex items-center gap-1 text-primary hover:underline font-mono text-[11px]"

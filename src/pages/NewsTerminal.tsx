@@ -48,7 +48,7 @@ export default function NewsTerminal() {
         <div>
           <h1 className="text-lg font-semibold tracking-tight">Market News Wire</h1>
           <p className="text-xs text-muted-foreground">
-            Direct publisher headlines retrieved from Yahoo Finance for {selected.label} ({selected.exchange}).
+            Company-verified publisher headlines for {selected.label} ({selected.exchange}).
           </p>
         </div>
 
@@ -116,7 +116,7 @@ export default function NewsTerminal() {
                   <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 </a>
                 <div className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
-                  <span>{item.source}{item.aggregator ? ` · via ${item.aggregator}` : ""}</span>
+                  <span>{item.source}</span>
                   <span>·</span>
                   <span>{item.time}</span>
                   <span>·</span>

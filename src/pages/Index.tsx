@@ -157,7 +157,7 @@ export default function Index() {
 
         <div className="flex items-center gap-2 text-xs">
           <span className="rounded border border-border bg-card px-2 py-1 font-mono text-[11px] text-muted-foreground">
-            Source: Yahoo Finance ({isStale ? "Cached" : "Delayed/EOD"})
+            Market Feed ({isStale ? "Cached" : "Delayed/EOD"})
           </span>
           <button
             type="button"

@@ -349,7 +349,7 @@ export default function StockDetail() {
                     <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   </a>
                   <div className="font-mono text-[11px] text-muted-foreground">
-                    {n.source}{n.aggregator ? ` · via ${n.aggregator}` : ""} · {n.time}
+                    {n.source} · {n.time}
                   </div>
                 </div>
               </div>

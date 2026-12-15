@@ -10,7 +10,7 @@ export const BRAND = {
     academy: "Barter Academy",
   },
   disclaimer:
-    "Market quotes are delayed/end-of-day data from Yahoo Finance for research and educational use only. Barter is not a SEBI-registered investment adviser or brokerage.",
+    "Market quotes are delayed/end-of-day exchange data for research and educational use only. Barter is not a SEBI-registered investment adviser or brokerage.",
 } as const;
 
 export function getIndianMarketSession(): {
