@@ -35,10 +35,13 @@ export default function Landing() {
   const [missingFeatures, setMissingFeatures] = useState("");
   const [wouldUseAgain, setWouldUseAgain] = useState("Yes");
   const [contact, setContact] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [deliveredVia, setDeliveredVia] = useState<string>("");
 
-  const handleFeedbackSubmit = (e: React.FormEvent) => {
+  const handleFeedbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitting(true);
     const entry: FeedbackEntry = {
       id: `fb-${Date.now()}`,
       submittedAt: new Date().toISOString(),
@@ -52,8 +55,23 @@ export default function Landing() {
     };
     const prev = readLocalStore<FeedbackEntry[]>("barter_beta_feedback", []);
     writeLocalStore("barter_beta_feedback", [entry, ...prev]);
-    setSubmitted(true);
-    toast.success("Thank you — your beta feedback has been recorded.");
+
+    try {
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(entry),
+      });
+      const json = await res.json().catch(() => ({}));
+      setDeliveredVia(json.deliveredVia || "saved");
+      toast.success("Thank you — your beta feedback has been forwarded.");
+    } catch {
+      setDeliveredVia("local");
+      toast.success("Feedback saved locally.");
+    } finally {
+      setSubmitting(false);
+      setSubmitted(true);
+    }
   };
 
   return (
@@ -161,7 +179,7 @@ export default function Landing() {
             <div>
               <div className="font-semibold text-foreground">Feedback recorded</div>
               <div className="text-muted-foreground mt-0.5">
-                Thank you for testing Barter Beta.{" "}
+                Thank you for testing Barter Beta{deliveredVia === "resend" || deliveredVia === "formsubmit" ? " — forwarded to the Barter team." : "."}{" "}
                 <button onClick={() => setSubmitted(false)} className="text-primary hover:underline">
                   Submit another response
                 </button>
@@ -246,9 +264,10 @@ export default function Landing() {
               />
               <button
                 type="submit"
-                className="rounded bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90"
+                disabled={submitting}
+                className="rounded bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
               >
-                Submit Beta Feedback
+                {submitting ? "Sending..." : "Submit Beta Feedback"}
               </button>
             </div>
           </form>
