@@ -107,7 +107,7 @@ export function usePortfolio() {
         return;
       }
       try {
-        const { error } = await supabase.from("portfolio_holdings").update(patch).eq("id", id);
+        const { error } = await supabase.from("portfolio_holdings").update(patch).eq("id", id).eq("user_id", user.id);
         if (error) {
           if (isFetchOrNetworkError(error)) {
             const prev = readLocalStore<PortfolioHolding[]>(localKey(user.id), []);
@@ -137,7 +137,7 @@ export function usePortfolio() {
         return;
       }
       try {
-        const { error } = await supabase.from("portfolio_holdings").delete().eq("id", id);
+        const { error } = await supabase.from("portfolio_holdings").delete().eq("id", id).eq("user_id", user.id);
         if (error) {
           if (isFetchOrNetworkError(error)) {
             const prev = readLocalStore<PortfolioHolding[]>(localKey(user.id), []);

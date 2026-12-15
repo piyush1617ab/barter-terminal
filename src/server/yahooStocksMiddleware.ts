@@ -238,7 +238,11 @@ async function mapWithConcurrency<T, R>(
 }
 
 function buildTicker(symbol: string, exchange = "NSE"): string {
-  const sym = symbol.toUpperCase().trim().replace(/[^A-Z0-9.^=-]/g, "");
+  const raw = symbol.trim();
+  if (!raw || raw.length > 24 || /:\/\//.test(raw)) {
+    throw new Error("Invalid ticker symbol");
+  }
+  const sym = raw.toUpperCase().replace(/[^A-Z0-9.^=-]/g, "");
   if (!sym) throw new Error("Invalid ticker symbol");
   if (sym.startsWith("^") || sym.includes("=") || sym.includes(".")) return sym;
   if (/^\d{5,6}$/.test(sym)) return `${sym}.BO`;
