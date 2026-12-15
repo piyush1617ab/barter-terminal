@@ -376,7 +376,7 @@ export function detectTechnicalPatterns(
         type: "bullish",
         category: "trend",
         confidence: 90,
-        description: "50-day Moving Average crossed above the 200-day Moving Average — a classic long-term bull market signal.",
+        description: "50-day Moving Average crossed above the 200-day Moving Average: a classic long-term bull market signal.",
         actionableHint: "Historically triggers multi-month institutional inflows.",
         date: curr.date,
         price: curr.close,

@@ -44,7 +44,7 @@ export function useStockAnalysis() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ticker, force_retrain: forceRetrain }),
-          // Fine-tuning can take 3-5 min — generous timeout via AbortController
+          // Fine-tuning can take 3-5 min: generous timeout via AbortController
           signal: AbortSignal.timeout(8 * 60 * 1000),
         });
 

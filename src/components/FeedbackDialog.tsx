@@ -57,7 +57,7 @@ export function FeedbackDialog({ open, onClose }: { open: boolean; onClose: () =
           contact: entry.contact,
         }),
       });
-      toast.success("Thank you — feedback recorded.");
+      toast.success("Thank you: feedback recorded.");
     } catch {
       toast.success("Feedback saved locally.");
     } finally {

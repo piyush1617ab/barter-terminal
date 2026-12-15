@@ -204,7 +204,7 @@ export const SECTORS = [
     indexSymbol: "^NSEI",
     indexName: "Nifty 50",
     description:
-      "Fast-moving consumer goods (FMCG) covers companies like HUL, Nestle, ITC. Defensive sector — demand is steady through economic cycles. Watch input costs (palm oil, agri commodities) and rural demand trends. P/E ratios are usually high (40-60x) due to brand power.",
+      "Fast-moving consumer goods (FMCG) covers companies like HUL, Nestle, ITC. Defensive sector: demand is steady through economic cycles. Watch input costs (palm oil, agri commodities) and rural demand trends. P/E ratios are usually high (40-60x) due to brand power.",
     drivers: ["Rural demand", "Input costs", "Volume growth", "Premiumization"],
     stocks: ["HINDUNILVR", "ITC", "NESTLEIND", "TITAN"],
   },
@@ -226,7 +226,7 @@ export const SECTORS = [
     indexSymbol: "^NSEI",
     indexName: "Nifty 50",
     description:
-      "Construction, cement, capital goods, and real estate. Highly cyclical — does well when government capex is high (roads, railways, ports) and home loan rates are low. Watch order books and execution rates.",
+      "Construction, cement, capital goods, and real estate. Highly cyclical: does well when government capex is high (roads, railways, ports) and home loan rates are low. Watch order books and execution rates.",
     drivers: ["Govt. capex", "Home loan rates", "Cement demand", "Order book size"],
     stocks: ["LT", "ULTRACEMCO", "ADANIPORTS", "DLF"],
   },
@@ -237,7 +237,7 @@ export const SECTORS = [
     indexSymbol: "^CNXAUTO",
     indexName: "Nifty Auto",
     description:
-      "Two-wheelers, passenger vehicles, commercial vehicles, and tractors. Cyclical sector — strong during economic upswings, weak during slowdowns. Watch monthly sales numbers, fuel prices, and the EV transition.",
+      "Two-wheelers, passenger vehicles, commercial vehicles, and tractors. Cyclical sector: strong during economic upswings, weak during slowdowns. Watch monthly sales numbers, fuel prices, and the EV transition.",
     drivers: ["Monthly sales volume", "Fuel prices", "EV adoption", "Rural demand"],
     stocks: ["MARUTI", "TATAMOTORS", "M&M", "BAJAJ-AUTO"],
   },
@@ -248,7 +248,7 @@ export const SECTORS = [
     indexSymbol: "^NSEI",
     indexName: "Nifty 50",
     description:
-      "Steel, aluminium, copper, and iron ore producers. Highly cyclical — prices follow global commodity cycles closely. Watch China demand (biggest consumer of metals globally) and global PMI data.",
+      "Steel, aluminium, copper, and iron ore producers. Highly cyclical: prices follow global commodity cycles closely. Watch China demand (biggest consumer of metals globally) and global PMI data.",
     drivers: ["China demand", "Global PMI", "Commodity prices", "Capacity utilization"],
     stocks: ["TATASTEEL", "JSWSTEEL", "HINDALCO"],
   },

@@ -205,7 +205,7 @@ export default function Compare() {
               <div className="rounded-lg border border-border bg-card p-5 text-xs text-muted-foreground space-y-1">
                 <div className="font-semibold text-foreground">Comparison Methodology</div>
                 <p>
-                  RSI(14) uses Wilder&apos;s smoothed moving average across 1-year daily closing prices. Moving averages (50D / 200D SMA) and MACD (12, 26, 9) are descriptive trend metrics — higher or lower values are not universal buy or sell recommendations.
+                  RSI(14) uses Wilder&apos;s smoothed moving average across 1-year daily closing prices. Moving averages (50D / 200D SMA) and MACD (12, 26, 9) are descriptive trend metrics: higher or lower values are not universal buy or sell recommendations.
                 </p>
               </div>
             )}

@@ -65,7 +65,7 @@ export default function InfoPages() {
             <strong>Not SEBI-Registered Advice:</strong> Barter is an independent software platform. Nothing on Barter constitutes personalized investment advice, a buy/sell recommendation, or a solicitation to trade securities.
           </p>
           <p>
-            <strong>Market Data Sources:</strong> Quotes, OHLCV history, and company fundamentals are retrieved from public market data feeds and may be delayed, end-of-day, or cached. Unavailable metrics are displayed as <code className="font-mono">—</code> rather than fabricated.
+            <strong>Market Data Sources:</strong> Quotes, OHLCV history, and company fundamentals are retrieved from public market data feeds and may be delayed, end-of-day, or cached.
           </p>
           <p>
             <strong>Backtests &amp; Simulations:</strong> Historical backtests and SIP/stress simulations rely on user-defined assumptions and historical prices. Past performance does not guarantee future results.

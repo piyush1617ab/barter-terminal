@@ -170,7 +170,7 @@ export function StockAnalysisPanel({ prefilledTicker = "" }: { prefilledTicker?:
       {/* ── Input row ── */}
       <div className="flex gap-2 items-center">
         <Input
-          placeholder="Enter ticker — e.g. RELIANCE.NS, AAPL, TCS.NS"
+          placeholder="Enter ticker: e.g. RELIANCE.NS, AAPL, TCS.NS"
           value={ticker}
           onChange={(e) => setTicker(e.target.value.toUpperCase())}
           onKeyDown={(e) => e.key === "Enter" && handleAnalyze()}

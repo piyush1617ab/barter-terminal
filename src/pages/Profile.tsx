@@ -164,7 +164,7 @@ export default function Profile() {
               </label>
               <button onClick={toggle} className="mt-3 w-full text-left rounded-xl border border-border bg-background px-3 py-3 hover:bg-accent transition">
                 <div className="text-sm font-medium">Theme</div>
-                <div className="text-xs text-muted-foreground capitalize">{theme} mode — tap to switch</div>
+                <div className="text-xs text-muted-foreground capitalize">{theme} mode: tap to switch</div>
               </button>
             </Section>
 

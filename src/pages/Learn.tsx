@@ -32,10 +32,10 @@ const LESSONS: Lesson[] = [
   {
     id: "nse-vs-bse",
     level: "Beginner",
-    title: "NSE vs BSE — What's the Difference?",
+    title: "NSE vs BSE: What's the Difference?",
     summary: "Learn about India's two main stock exchanges.",
     body: [
-      "BSE (Bombay Stock Exchange) was founded in 1875 — Asia's oldest. NSE (National Stock Exchange) was founded in 1992 and pioneered electronic trading in India.",
+      "BSE (Bombay Stock Exchange) was founded in 1875: Asia's oldest. NSE (National Stock Exchange) was founded in 1992 and pioneered electronic trading in India.",
       "NSE has higher trading volumes and is preferred for most active stocks. BSE lists more total companies (~5000+) but many are small caps.",
       "The benchmark indices are the BSE Sensex (top 30 companies) and NSE Nifty 50 (top 50 companies). Both move similarly day-to-day.",
     ],
@@ -48,7 +48,7 @@ const LESSONS: Lesson[] = [
   {
     id: "market-cap",
     level: "Beginner",
-    title: "Market Cap — Large, Mid, Small",
+    title: "Market Cap: Large, Mid, Small",
     summary: "How company size affects risk and return.",
     body: [
       "Market Capitalization = Share Price × Total Shares Outstanding. It's the total value the market assigns to a company.",
@@ -64,7 +64,7 @@ const LESSONS: Lesson[] = [
   {
     id: "pe-ratio",
     level: "Intermediate",
-    title: "P/E Ratio — Is a Stock Expensive?",
+    title: "P/E Ratio: Is a Stock Expensive?",
     summary: "The most popular valuation metric explained simply.",
     body: [
       "P/E (Price-to-Earnings) = Share Price ÷ Earnings Per Share (EPS). It tells you how many years of current earnings you're paying for.",
@@ -74,13 +74,13 @@ const LESSONS: Lesson[] = [
     takeaways: [
       "Lower P/E = cheaper relative to earnings",
       "Always compare within the same sector",
-      "Don't use P/E alone — pair with growth and debt",
+      "Don't use P/E alone: pair with growth and debt",
     ],
   },
   {
     id: "rsi",
     level: "Intermediate",
-    title: "RSI — Is a Stock Overbought?",
+    title: "RSI: Is a Stock Overbought?",
     summary: "A momentum indicator from 0 to 100.",
     body: [
       "RSI (Relative Strength Index) measures the speed and change of price movements over the last 14 days. It oscillates between 0 and 100.",
@@ -96,7 +96,7 @@ const LESSONS: Lesson[] = [
   {
     id: "moving-averages",
     level: "Intermediate",
-    title: "Moving Averages — 50 DMA & 200 DMA",
+    title: "Moving Averages: 50 DMA & 200 DMA",
     summary: "Smooth out noise and spot the real trend.",
     body: [
       "A Moving Average (MA) is the average closing price over the last N days. The 50-day MA shows the medium-term trend; the 200-day MA shows the long-term trend.",
@@ -112,7 +112,7 @@ const LESSONS: Lesson[] = [
   {
     id: "macd",
     level: "Intermediate",
-    title: "MACD — Trend & Momentum Together",
+    title: "MACD: Trend & Momentum Together",
     summary: "Combines two moving averages to spot trend changes.",
     body: [
       "MACD = (12-day EMA) − (26-day EMA). The Signal line is a 9-day EMA of MACD itself.",
@@ -128,12 +128,12 @@ const LESSONS: Lesson[] = [
   {
     id: "bollinger",
     level: "Advanced",
-    title: "Bollinger Bands — Volatility Map",
+    title: "Bollinger Bands: Volatility Map",
     summary: "Bands that expand and contract with market volatility.",
     body: [
       "Bollinger Bands = a 20-day moving average plus/minus 2 standard deviations. They expand in volatile markets and squeeze when things calm down.",
       "Price touching the UPPER band = strong momentum or overbought. Price touching the LOWER band = weakness or oversold.",
-      "A 'squeeze' (bands very tight) often precedes a big breakout move — direction unknown until it happens.",
+      "A 'squeeze' (bands very tight) often precedes a big breakout move: direction unknown until it happens.",
     ],
     takeaways: [
       "Upper band touch → strong/overbought",
@@ -144,7 +144,7 @@ const LESSONS: Lesson[] = [
   {
     id: "diversification",
     level: "Beginner",
-    title: "Diversification — Don't Put All Eggs in One Basket",
+    title: "Diversification: Don't Put All Eggs in One Basket",
     summary: "The single biggest free lunch in investing.",
     body: [
       "Diversification means spreading your money across different stocks, sectors, and asset classes so a single bad bet doesn't wipe you out.",
@@ -160,11 +160,11 @@ const LESSONS: Lesson[] = [
   {
     id: "sip",
     level: "Beginner",
-    title: "SIP — Systematic Investment Plan",
+    title: "SIP: Systematic Investment Plan",
     summary: "The disciplined way to build wealth slowly.",
     body: [
-      "SIP means investing a fixed amount every month into the same stock or mutual fund — regardless of market level.",
-      "It enforces discipline, removes the need to time the market, and uses 'rupee cost averaging' — you buy more units when prices are low, fewer when high.",
+      "SIP means investing a fixed amount every month into the same stock or mutual fund: regardless of market level.",
+      "It enforces discipline, removes the need to time the market, and uses 'rupee cost averaging': you buy more units when prices are low, fewer when high.",
       "Even ₹5,000/month at 12% annual return becomes ~₹50 lakh in 20 years thanks to compounding.",
     ],
     takeaways: [
@@ -184,20 +184,20 @@ const LESSONS: Lesson[] = [
       "Starting at age 25 vs 35 with the same monthly amount can mean 3x more wealth at 60. Time matters more than amount.",
     ],
     takeaways: [
-      "Start early — time is your biggest ally",
+      "Start early: time is your biggest ally",
       "Rule of 72: years to double = 72 ÷ rate",
-      "Don't break compounding — let it run",
+      "Don't break compounding: let it run",
     ],
   },
   {
     id: "stop-loss",
     level: "Intermediate",
-    title: "Stop-Loss — Protecting Your Capital",
+    title: "Stop-Loss: Protecting Your Capital",
     summary: "The first rule: don't lose money.",
     body: [
       "A stop-loss is a pre-set price at which you exit a losing trade automatically. It caps your downside.",
       "Common rule: never risk more than 1–2% of your total portfolio on a single trade. Set the stop based on technical levels (below support) or a fixed % (e.g., 8% below entry).",
-      "Discipline matters more than the exact level. Honour your stops — don't move them down hoping the stock recovers.",
+      "Discipline matters more than the exact level. Honour your stops: don't move them down hoping the stock recovers.",
     ],
     takeaways: [
       "Pre-define your exit before entering",
@@ -209,10 +209,10 @@ const LESSONS: Lesson[] = [
     id: "fundamental-vs-technical",
     level: "Intermediate",
     title: "Fundamental vs Technical Analysis",
-    summary: "Two schools of thought — and how to combine them.",
+    summary: "Two schools of thought: and how to combine them.",
     body: [
-      "Fundamental Analysis: studies the business — revenue, profit, debt, management, sector outlook. Best for long-term investing.",
-      "Technical Analysis: studies the price chart — trends, indicators, patterns. Best for short-to-medium term timing.",
+      "Fundamental Analysis: studies the business: revenue, profit, debt, management, sector outlook. Best for long-term investing.",
+      "Technical Analysis: studies the price chart: trends, indicators, patterns. Best for short-to-medium term timing.",
       "Smart investors use BOTH: fundamentals decide WHAT to buy; technicals decide WHEN to buy.",
     ],
     takeaways: [
@@ -229,7 +229,7 @@ const LESSONS: Lesson[] = [
     body: [
       "An IPO (Initial Public Offering) is when a private company first sells shares to the public via a stock exchange.",
       "Investors apply during a 3-day window. Allotment is via lottery for retail (under ₹2 lakh applications). Shares list on the exchange ~1 week later.",
-      "Read the Red Herring Prospectus (RHP) before applying — check valuation, growth, debt, and 'Why is the company going public?' (raising fresh capital is good; only existing shareholders selling is a yellow flag).",
+      "Read the Red Herring Prospectus (RHP) before applying: check valuation, growth, debt, and 'Why is the company going public?' (raising fresh capital is good; only existing shareholders selling is a yellow flag).",
     ],
     takeaways: [
       "Read the RHP before applying",
@@ -241,11 +241,11 @@ const LESSONS: Lesson[] = [
     id: "behavioral",
     level: "Advanced",
     title: "Behavioural Mistakes Beginners Make",
-    summary: "The market doesn't beat you — your emotions do.",
+    summary: "The market doesn't beat you: your emotions do.",
     body: [
       "FOMO buying at all-time highs after seeing headlines. Panic selling at the bottom during corrections. Anchoring to your buy price instead of current value.",
       "Confirmation bias: only reading news that supports your existing position. Overconfidence after a few wins.",
-      "Cure: have a written plan, journal every trade, automate via SIPs, and review monthly — not hourly.",
+      "Cure: have a written plan, journal every trade, automate via SIPs, and review monthly: not hourly.",
     ],
     takeaways: [
       "Have a written investment plan",
@@ -266,14 +266,14 @@ const LESSONS: Lesson[] = [
     takeaways: [
       "A quant edge is a statistical expectation > 0 over many trades",
       "Backtesting tests rules across historical market regimes",
-      "Beware overfitting — simplicity outperforms complexity out-of-sample",
+      "Beware overfitting: simplicity outperforms complexity out-of-sample",
     ],
   },
   {
     id: "sharpe-sortino",
     level: "Advanced",
     title: "Sharpe, Sortino & Max Drawdown",
-    summary: "Never look at return alone — always measure risk-adjusted return.",
+    summary: "Never look at return alone: always measure risk-adjusted return.",
     body: [
       "Sharpe Ratio = (Portfolio Return − Risk-Free Rate) ÷ Total Volatility. A Sharpe > 1.0 is good; > 2.0 is institutional grade. It penalizes volatility in both directions.",
       "Sortino Ratio only penalizes DOWNSIDE volatility. Since upside volatility is profitable, Sortino gives a clearer picture for asymmetric trend-following strategies.",
@@ -399,7 +399,7 @@ function PERatioCalculator() {
   const [eps, setEps] = useState(125);
   const pe = useMemo(() => (eps > 0 ? price / eps : 0), [price, eps]);
   const verdict =
-    pe === 0 ? "Enter EPS" : pe < 15 ? "Cheap zone (verify quality)" : pe < 30 ? "Fairly valued" : pe < 50 ? "Premium pricing" : "Very expensive — needs strong growth";
+    pe === 0 ? "Enter EPS" : pe < 15 ? "Cheap zone (verify quality)" : pe < 30 ? "Fairly valued" : pe < 50 ? "Premium pricing" : "Very expensive: needs strong growth";
   return (
     <div className="rounded-2xl border border-border bg-card p-6 shadow-card">
       <div className="flex items-center gap-2 mb-4">

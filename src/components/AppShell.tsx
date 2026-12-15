@@ -305,7 +305,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Restrained Footer */}
         <footer className="border-t border-border px-4 py-3 pb-20 md:pb-3 text-[11px] text-muted-foreground lg:px-6 flex flex-wrap items-center justify-between gap-2">
           <span>
-            <strong className="text-foreground">{BRAND.wordmark}</strong> — {BRAND.tagline}
+            <strong className="text-foreground">{BRAND.wordmark}</strong>: {BRAND.tagline}
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <Link to="/help" className="hover:text-foreground">Help &amp; FAQ</Link>

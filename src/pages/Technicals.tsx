@@ -329,7 +329,7 @@ export default function Technicals() {
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-bold text-sm flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-primary" />
-                  {selectedTicker} — Price Action & Multi-EMA Ribbon
+                  {selectedTicker}: Price Action & Multi-EMA Ribbon
                 </h3>
                 <div className="text-xs text-muted-foreground">
                   Showing {chartData.length} daily bars

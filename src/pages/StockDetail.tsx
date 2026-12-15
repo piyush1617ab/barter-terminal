@@ -278,7 +278,7 @@ export default function StockDetail() {
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="text-sm font-semibold">Key Valuation &amp; Fundamental Metrics</h2>
             <span className="text-[11px] text-muted-foreground">
-              {q.sector ? `${q.sector}${q.industry ? ` · ${q.industry}` : ""}` : "Unavailable fields display — rather than synthetic values"}
+              {q.sector ? `${q.sector}${q.industry ? ` · ${q.industry}` : ""}` : "Fundamental Metrics"}
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">

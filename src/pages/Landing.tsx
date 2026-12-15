@@ -134,7 +134,7 @@ export default function Landing() {
                 Understand what you own.
               </h1>
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
-                Independent Indian market research, portfolio risk intelligence, and financial goal planning — built with clarity and zero brokerage bias.
+                Independent Indian market research, portfolio risk intelligence, and financial goal planning: built with clarity and zero brokerage bias.
               </p>
 
               <div className="flex flex-wrap items-center gap-5 pt-2">
@@ -251,7 +251,7 @@ export default function Landing() {
             <ProductRow
               step="03"
               title="Research companies with clarity"
-              desc="Review multi-timeframe price charts, Market Cap, P/E, P/B, ROE, margins, and company news. Unavailable figures display honestly as — rather than fabricated estimates."
+              desc="Review multi-timeframe price charts, Market Cap, P/E, P/B, ROE, margins, and company news."
               ctaLabel="Inspect TCS Research"
               ctaTo="/stock/TCS?ex=NSE"
             />
