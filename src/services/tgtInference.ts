@@ -14,7 +14,7 @@ export interface TGTForecastResult {
   source: "pytorch-tgt" | "numpy-tgt" | "client-fallback";
 }
 
-const TGT_API_BASE = import.meta.env.VITE_TGT_API_URL || "http://127.0.0.1:8001";
+const TGT_API_BASE = (import.meta.env.VITE_TGT_API_URL || "").trim();
 
 export function computeFallbackTGTForecast(
   symbol: string,
@@ -78,7 +78,7 @@ export async function fetchTGTForecast(
   horizon = 5
 ): Promise<TGTForecastResult> {
   const closes = points.map((p) => p.close).filter((c) => Number.isFinite(c) && c > 0);
-  if (closes.length < 20) {
+  if (!TGT_API_BASE || closes.length < 20) {
     return computeFallbackTGTForecast(symbol, exchange, points, horizon);
   }
 

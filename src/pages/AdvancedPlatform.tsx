@@ -144,7 +144,7 @@ export default function AdvancedPlatform() {
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <Navbar />
 
-      <main className="flex-1 mx-auto max-w-7xl w-full px-4 lg:px-6 py-8">
+      <div className="flex-1 mx-auto max-w-7xl w-full px-4 lg:px-6 py-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-border">
           <div>
@@ -159,10 +159,10 @@ export default function AdvancedPlatform() {
 
         {/* Tabs */}
         <Tabs defaultValue="optimizer" className="mt-8">
-          <TabsList className="bg-card border border-border p-1 rounded-xl mb-6">
+          <TabsList className="bg-card border border-border p-1 rounded-xl mb-6 flex flex-wrap h-auto max-w-full">
             <TabsTrigger value="optimizer" className="rounded-lg text-xs font-semibold">
               <PieChart className="h-3.5 w-3.5 mr-1.5" />
-              Markowitz Portfolio Optimizer (Efficient Frontier)
+              Markowitz Portfolio Optimizer
             </TabsTrigger>
             <TabsTrigger value="sandbox" className="rounded-lg text-xs font-semibold">
               <Code2 className="h-3.5 w-3.5 mr-1.5" />
@@ -192,7 +192,7 @@ export default function AdvancedPlatform() {
                       onClick={() => toggleSymbol(asset.symbol)}
                       className={`px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-2 transition ${
                         isSelected
-                          ? "bg-primary text-white border-primary shadow-sm"
+                          ? "bg-primary text-primary-foreground border-primary shadow-sm"
                           : "bg-background border-border text-muted-foreground hover:text-foreground hover:bg-accent"
                       }`}
                     >
@@ -615,8 +615,7 @@ export default function AdvancedPlatform() {
             </div>
           </TabsContent>
         </Tabs>
-      </main>
-
+      </div>
       <Footer />
     </div>
   );
