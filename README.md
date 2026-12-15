@@ -1,88 +1,41 @@
-# Trade Sense — AI Market Terminal & Quant Platform
+# barter. (Trade Sense) — Market Intelligence & Quantitative Research
 
-> **Trade Sense** is an intelligent, one-stop market terminal engineered for both **beginners** seeking clarity and **advanced traders & quants** requiring rigorous technical analysis, systematic strategy backtesting, and machine-learning portfolio optimization.
-
----
-
-## 🌟 Core Feature Highlights
-
-### 1. 🤖 Guiding & Teaching with LLM (Trade Sense Academy)
-- **Beginner to Quant Curriculum**: 19 comprehensive modules spanning stock ownership, order types, financial statement analysis, valuation metrics, systematic trading, Sharpe/Sortino ratios, and modern portfolio theory.
-- **Embedded AI Market Mentor**: Contextual Gemini-powered tutor equipped with dual modes:
-  - *Beginner Mode*: Plain English "Explain Like I'm 5" (ELI5) explanations with rupee examples.
-  - *Quant Mode*: Mathematical rigor, statistical edge, and risk-adjusted breakdown.
-- **Interactive Calculators**: Built-in SIP compounder, position sizing manager, and P/E valuation benchmark tools.
-
-### 2. 📰 Bloomberg-Style Personalized AI News Wire
-- **Curated Multi-Asset Feed**: Real-time regulatory filings, earnings reports, macro updates, and sector rotation news.
-- **AI Executive Summary (TL;DR)**: Synthesizes complex market news into 3 clear, actionable bullet points.
-- **AI Sentiment & Quantified Bias**: Bullish, Bearish, or Neutral rating with confidence percentage (e.g. `89% Bullish`) and impact horizon (`1-3 days` vs `6-12 months`).
-- **Strategic Trader's Take**: Deep analysis of potential market overreactions/underreactions, key support/resistance levels, and peer-group ripple effects.
+**Barter** is a production-grade market intelligence, technical analysis, quantitative backtesting, and machine-learning portfolio research platform supporting NSE, BSE, and global equities.
 
 ---
 
-## 🚀 Progressive 4-Tier Stock Analysis Architecture
+## Core Modules
 
-### 📊 V1 — Useful Stock Research Platform (`/stock/:symbol`)
-- **Global & Indian Coverage**: Seamless resolution for NSE, BSE, NASDAQ, and NYSE equities.
-- **Deep Fundamental Analysis**: P/E, Forward P/E, P/B, EV/EBITDA, Dividend Yield, Debt-to-Equity, ROE, ROCE, and current ratios.
-- **Interactive Multi-Timeframe Charts**: Dynamic 1W, 1M, 3M, 6M, 1Y, and 5Y price histories.
-- **Cloud-Synced Watchlists & Price Alerts**: Real-time tracking and custom threshold notifications.
-
-### 📈 V2 — Technical Analysis Workbench & Screener (`/technicals`)
-- **Indicator Suite**: Real-time calculation of EMA (9, 21, 50, 200), SMA (20, 50, 200), RSI (14), MACD (12, 26, 9 with histogram), Bollinger Bands (20, 2), Stochastic (%K, %D), and ATR (14).
-- **Automated Candlestick & Pattern Detection**:
-  - *Candlesticks*: Bullish/Bearish Engulfing, Hammer, Shooting Star, Doji.
-  - *Trend Signals*: 50/200 Golden Cross, Death Cross, MACD crossovers, RSI overbought/oversold extremes, and Bollinger Band squeezes.
-- **Multi-Factor Screener**: Screen equities by momentum thresholds, moving average alignment, and fundamental sector filters.
-
-### 🧪 V3 — Quant Research & Backtest Lab (`/quant`)
-- **Visual Strategy Builder**: Construct rules without coding (Moving Average Cross, RSI Mean Reversion, Bollinger Breakouts, Momentum Trend).
-- **Event-Driven Backtest Simulator**: Evaluates strategies against up to 5 years of daily historical data.
-- **Quantitative Performance Analytics**:
-  - Compound Annual Growth Rate (CAGR %)
-  - Sharpe Ratio & Sortino Ratio
-  - Maximum Drawdown (MDD %) & Drawdown duration
-  - Win Rate %, Profit Factor, and Average Trade Return %
-- **Equity Curve vs Benchmark Chart**: Compares strategy compounding directly against Buy & Hold benchmark.
-- **Trade Execution Audit Log**: Detailed trade entries, exits, percentage returns, and exit trigger reasons.
-
-### 🧠 V4 — Advanced Platform: Portfolio Optimization & ML Research (`/advanced`)
-- **Modern Portfolio Theory (Markowitz Optimization)**:
-  - Mean-Variance Efficient Frontier visualization via Monte Carlo simulation (400+ portfolios).
-  - Identification of **Maximum Sharpe Portfolio** (tangency portfolio) and **Minimum Volatility Portfolio**.
-  - Dynamic covariance/correlation matrix and asset allocation weightings.
-- **Universal TGT Deep Learning Engine**:
-  - Architectural integration with `StockSensei_Universal_TGT_v3.py`:
-    - **GCN (Graph Convolutional Network)**: Models sector peer correlation and contagion.
-    - **GRU**: Models sequential short-term price momentum and order flow dynamics.
-    - **Transformer**: Multi-head self-attention capturing macro cycles and long-range dependencies.
-    - **Fusion Head**: Produces 5-day probabilistic price paths and directional conviction.
-- **Custom Python Strategy Sandbox**: Interactive Python-syntax strategy template environment for quantitative researchers.
+- **Market Overview & Watchlist (`/` & `/watchlist`):** Live benchmark indices (`^NSEI`, `^NSEBANK`, `^GSPC`, `^IXIC`), interactive multi-timeframe charts, NSE sector breadth, and real-time watchlists/alerts.
+- **Universal NSE/BSE Search & `Ctrl+K` Command Palette:** Instant local autocomplete merged with live Yahoo Finance search (`quotesCount=20`), direct `.NS`/`.BO` ticker resolution, and 6-digit BSE scrip code support (e.g. `500325`).
+- **Technical Workbench & Sector Heatmap (`/technicals`):** EMA (`9/21/50/200`), SMA (`20/50/200`), RSI (`14`), MACD (`12,26,9`), Bollinger Bands (`20,2`), Stochastic, ATR (`14`), pattern detection, and an interactive click-to-filter NSE Sector Heatmap.
+- **Quantitative Research Lab (`/quant`):** Event-driven 5Y backtester (`ma-cross`, `rsi-reversion`, `bb-breakout`, `momentum`) computing CAGR, Sharpe, Sortino, Max Drawdown, Win Rate, Profit Factor, **Strategy Parameter Sweep**, and **4-Fold Rolling Walk-Forward Out-of-Sample Validation**, with low-sample statistical warnings.
+- **Portfolio Optimization & ML Research (`/advanced`):** Markowitz Mean-Variance Efficient Frontier (400+ Monte Carlo portfolios), Max-Sharpe & Min-Volatility allocations, and live 5-day **Universal TGT (GCN + 2-Layer GRU + Transformer)** forecasts backed by `ml_backend/app.py` (with calibrated client fallback).
+- **Context-Aware Barter AI Copilot (`Copilot` Drawer & `/chatbot`):** Server-side **Gemini (`gemini-3.5-flash-lite`)** function-calling agent executing real backend tools (`get_stock_quote`, `get_technical_indicators`, `compare_stocks`, `get_market_news`, `run_backtest`).
+- **Financial News Wire (`/news`):** Live Yahoo Finance headlines clearly separated from on-demand AI context analysis.
 
 ---
 
-## 🛠️ Technology Stack
+## Architecture & Scalability
 
-- **Frontend**: React 18, Vite, TypeScript, Tailwind CSS, Lucide React, Recharts, Radix UI (shadcn/ui), TanStack Query, React Router DOM.
-- **Backend & Cloud**: Supabase Edge Functions (Deno / TypeScript), Yahoo Finance API integration, Google Gemini 1.5 Flash (SSE streaming).
-- **Quant & ML Core**: PyTorch (GCN, GRU, Transformer), Python 3.11, pandas, numpy, scikit-learn, ta.
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query, Recharts.
+- **Serverless API (`/api/stocks`, `/api/chat`):** Vercel Serverless Functions (`api/stocks.ts`, `api/chat.ts`) + local Vite middleware (`src/server/`) with:
+  - `GET /api/stocks` Edge CDN caching (`Cache-Control: public, s-maxage=60, stale-while-revalidate=300`)
+  - In-flight request deduplication & bounded LRU cache (`500` entries) with stale fallback
+  - Optional shared **Upstash Redis** (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)
+  - Per-IP sliding-window rate limiting (`15 req/min`, `429 Retry-After`) & conversation window capping
+- **PyTorch TGT Backend (`ml_backend/`):** Optional FastAPI inference server (`uvicorn ml_backend.app:app --port 8001`).
 
 ---
 
-## 💻 Getting Started
+## Local Development & Verification
 
-### Prerequisites
-- Node.js (v18+) & npm
-
-### Development Server
 ```bash
 npm install
-npm run dev
+npm run dev       # http://localhost:8080 (includes /api/stocks & /api/chat)
+npm run lint      # ESLint (0 errors)
+npm test          # Vitest quant, backtest, search, and rate-limit unit tests
+npm run build     # Production Vite bundle
 ```
 
-### Production Build
-```bash
-npm run build
-```
-*(Windows Note: npm scripts are configured with direct node paths to ensure seamless execution in directories containing ampersands `&`.)*
+Add `GEMINI_API_KEY="..."` to `.env` (gitignored) to enable live Gemini tool-calling in Barter AI.
