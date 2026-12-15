@@ -554,8 +554,11 @@ export async function fetchNews(symbol: string, exchange: string) {
     const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=12`;
     const json = await yfetch(url);
     const items = (json?.news || []) as typeof news;
-    if (items.length > 0) {
-      news = items;
+    const filtered = isIndian
+      ? items.filter((n) => !/reliance global|reli\b/i.test(n.title || ""))
+      : items;
+    if (filtered.length > 0) {
+      news = filtered;
       break;
     }
   }

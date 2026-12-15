@@ -13,10 +13,11 @@ import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { useStocks, useStockHistory } from "@/hooks/useStock";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { usePortfolio } from "@/hooks/usePortfolio";
+import { useSamplePortfolio } from "@/hooks/useSamplePortfolio";
 import { useAuth } from "@/contexts/AuthContext";
 import { POPULAR_INDIAN, ALL_INDIAN } from "@/data/catalog";
 import { stocksApi, formatVolume, formatCurrency, type NewsItem } from "@/services/stocks";
-import { analyzePortfolioXRay, SAMPLE_PORTFOLIO_HOLDINGS } from "@/services/portfolioXray";
+import { analyzePortfolioXRay } from "@/services/portfolioXray";
 import { getIndianMarketSession } from "@/config/brand";
 import { Skeleton } from "@/components/Skeleton";
 import { toast } from "sonner";
@@ -37,17 +38,20 @@ export default function Index() {
   const { user } = useAuth();
   const { items: watchlistItems } = useWatchlist();
   const { holdings: savedHoldings } = usePortfolio();
+  const { xray: sampleXray } = useSamplePortfolio();
 
   const portfolioXray = useMemo(() => {
-    const activeHoldings =
-      user && savedHoldings.length > 0
-        ? savedHoldings
-        : SAMPLE_PORTFOLIO_HOLDINGS.map((h, i) => ({ ...h, id: `home-s-${i}`, user_id: "sample" }));
+    if (user && savedHoldings.length > 0) {
+      return {
+        isSample: false,
+        ...analyzePortfolioXRay(savedHoldings),
+      };
+    }
     return {
-      isSample: !user || savedHoldings.length === 0,
-      ...analyzePortfolioXRay(activeHoldings),
+      isSample: true,
+      ...sampleXray,
     };
-  }, [user, savedHoldings]);
+  }, [user, savedHoldings, sampleXray]);
 
   const session = getIndianMarketSession();
 

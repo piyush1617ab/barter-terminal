@@ -5,6 +5,7 @@ import { SearchBar } from "@/components/SearchBar";
 import { StockAvatar } from "@/components/StockAvatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePortfolio, type PortfolioHolding } from "@/hooks/usePortfolio";
+import { useSamplePortfolio } from "@/hooks/useSamplePortfolio";
 import { useStocks } from "@/hooks/useStock";
 import { formatCurrency, type SearchResult } from "@/services/stocks";
 import {
@@ -18,14 +19,9 @@ import { toast } from "sonner";
 export default function Portfolio() {
   const { user } = useAuth();
   const { holdings: savedHoldings, isLoading, add, update, remove } = usePortfolio();
+  const { holdings: liveSampleHoldings } = useSamplePortfolio();
 
-  const [sampleHoldings, setSampleHoldings] = useState<PortfolioHolding[]>(() =>
-    SAMPLE_PORTFOLIO_HOLDINGS.map((h, idx) => ({
-      ...h,
-      id: `sample-${idx}`,
-      user_id: "sample-guest",
-    }))
-  );
+  const [sampleOverrides, setSampleOverrides] = useState<PortfolioHolding[] | null>(null);
   const [useSampleMode, setUseSampleMode] = useState(!user);
   const [showAdd, setShowAdd] = useState(false);
   const [showCsv, setShowCsv] = useState(false);
@@ -36,25 +32,21 @@ export default function Portfolio() {
     setUseSampleMode(!user);
   }, [user]);
 
+  const sampleHoldings = sampleOverrides ?? liveSampleHoldings;
+  const setSampleHoldings = (updater: (prev: PortfolioHolding[]) => PortfolioHolding[]) => {
+    setSampleOverrides((prev) => updater(prev ?? liveSampleHoldings));
+  };
+
   const holdings = useSampleMode ? sampleHoldings : savedHoldings;
 
-  const items = useMemo(
-    () => holdings.map((h) => ({ symbol: h.symbol, exchange: h.exchange })),
-    [holdings]
+  const savedItems = useMemo(
+    () => (useSampleMode ? [] : savedHoldings.map((h) => ({ symbol: h.symbol, exchange: h.exchange }))),
+    [useSampleMode, savedHoldings]
   );
-  const { data: live } = useStocks(items);
+  const { data: live } = useStocks(savedItems);
 
   useEffect(() => {
-    if (!live?.quotes) return;
-    if (useSampleMode) {
-      setSampleHoldings((prev) =>
-        prev.map((h) => {
-          const q = live.quotes.find((x) => x.symbol === h.symbol);
-          return q && Math.abs(q.price - h.current_price) > 0.01 ? { ...h, current_price: q.price } : h;
-        })
-      );
-      return;
-    }
+    if (useSampleMode || !live?.quotes) return;
     savedHoldings.forEach((h) => {
       const q = live.quotes.find((x) => x.symbol === h.symbol);
       if (q && Math.abs(q.price - h.current_price) > 0.01) {

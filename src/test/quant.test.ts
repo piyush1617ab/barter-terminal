@@ -278,4 +278,37 @@ describe("Parameter Sweep, Walk-Forward, NSE/BSE Search & TGT Inference", () => 
     expect(parsed.validRows[0].symbol).toBe("RELIANCE");
     expect(parsed.errors).toHaveLength(1);
   });
+
+  it("matches known analytical values for Portfolio X-Ray equal-weight 2-stock basket", () => {
+    const xray = analyzePortfolioXRay([
+      {
+        id: "1",
+        user_id: "u",
+        symbol: "TCS",
+        name: "TCS",
+        exchange: "NSE",
+        quantity: 10,
+        avg_price: 100,
+        current_price: 150,
+        purchased_at: "2024-01-01T00:00:00Z",
+      },
+      {
+        id: "2",
+        user_id: "u",
+        symbol: "RELIANCE",
+        name: "Reliance",
+        exchange: "NSE",
+        quantity: 10,
+        avg_price: 100,
+        current_price: 150,
+        purchased_at: "2024-01-01T00:00:00Z",
+      },
+    ]);
+    expect(xray.totalInvested).toBe(2000);
+    expect(xray.totalCurrent).toBe(3000);
+    expect(xray.totalPnl).toBe(1000);
+    expect(xray.totalPnlPct).toBe(50);
+    expect(xray.hhi).toBe(5000);
+    expect(xray.diversificationLabel).toBe("Concentrated");
+  });
 });

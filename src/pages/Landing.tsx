@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Sun, Moon, Menu, X } from "lucide-react";
 import { BarterLogo } from "@/components/BarterLogo";
@@ -8,8 +8,8 @@ import { FeedbackDialog } from "@/components/FeedbackDialog";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStocks } from "@/hooks/useStock";
+import { useSamplePortfolio } from "@/hooks/useSamplePortfolio";
 import { formatCurrency } from "@/services/stocks";
-import { analyzePortfolioXRay, SAMPLE_PORTFOLIO_HOLDINGS } from "@/services/portfolioXray";
 
 const INDEX_STRIP = [
   { symbol: "^NSEI", label: "NIFTY 50", exchange: "NSE" },
@@ -27,17 +27,7 @@ export default function Landing() {
     INDEX_STRIP.map((i) => ({ symbol: i.symbol, exchange: i.exchange }))
   );
 
-  const sampleXray = useMemo(
-    () =>
-      analyzePortfolioXRay(
-        SAMPLE_PORTFOLIO_HOLDINGS.map((h, i) => ({
-          ...h,
-          id: `preview-${i}`,
-          user_id: "preview",
-        }))
-      ),
-    []
-  );
+  const { xray: sampleXray } = useSamplePortfolio();
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -49,7 +39,7 @@ export default function Landing() {
             <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-muted-foreground">
               <Link to="/explore" className="hover:text-foreground transition">Markets</Link>
               <Link to="/portfolio" className="hover:text-foreground transition">Portfolio</Link>
-              <Link to="/stock/RELIANCE?ex=NSE" className="hover:text-foreground transition">Research</Link>
+              <Link to="/explore" className="hover:text-foreground transition">Research</Link>
               <Link to="/plan" className="hover:text-foreground transition">Calculators</Link>
               <Link to="/learn" className="hover:text-foreground transition">Learn</Link>
             </nav>
@@ -199,22 +189,22 @@ export default function Landing() {
                 </Link>
               </div>
 
-              <div className="grid grid-cols-3 divide-x divide-border border-b border-border">
-                <div className="p-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border border-b border-border">
+                <div className="p-3.5 sm:p-4">
                   <div className="text-[11px] text-muted-foreground">Portfolio Value</div>
-                  <div className="mt-1 text-base font-semibold tabular-nums">
+                  <div className="mt-1 text-sm sm:text-base font-semibold tabular-nums">
                     {formatCurrency(sampleXray.totalCurrent)}
                   </div>
                 </div>
-                <div className="p-4">
+                <div className="p-3.5 sm:p-4">
                   <div className="text-[11px] text-muted-foreground">Top Sector</div>
-                  <div className="mt-1 text-base font-semibold tabular-nums">
+                  <div className="mt-1 text-sm sm:text-base font-semibold tabular-nums">
                     {sampleXray.sectors[0]?.sector} ({sampleXray.sectors[0]?.weightPct.toFixed(1)}%)
                   </div>
                 </div>
-                <div className="p-4">
+                <div className="p-3.5 sm:p-4">
                   <div className="text-[11px] text-muted-foreground">HHI Concentration</div>
-                  <div className="mt-1 text-base font-semibold tabular-nums">
+                  <div className="mt-1 text-sm sm:text-base font-semibold tabular-nums">
                     {sampleXray.hhi}
                   </div>
                 </div>
@@ -326,27 +316,23 @@ export default function Landing() {
 }
 
 function ProductRow({
-  step,
   title,
   desc,
   ctaLabel,
   ctaTo,
 }: {
-  step: string;
+  step?: string;
   title: string;
   desc: string;
   ctaLabel: string;
   ctaTo: string;
 }) {
   return (
-    <div className="grid gap-4 py-10 md:grid-cols-12 items-center">
-      <div className="md:col-span-2 text-xs font-medium text-muted-foreground tabular-nums">
-        {step}
-      </div>
+    <div className="grid gap-4 py-9 md:grid-cols-12 items-center">
       <div className="md:col-span-4 text-xl font-semibold tracking-tight">
         {title}
       </div>
-      <div className="md:col-span-4 text-sm text-muted-foreground leading-relaxed">
+      <div className="md:col-span-6 text-sm text-muted-foreground leading-relaxed">
         {desc}
       </div>
       <div className="md:col-span-2 md:text-right">
