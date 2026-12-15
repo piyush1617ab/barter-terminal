@@ -521,6 +521,7 @@ export interface HistoryPoint {
   high: number;
   low: number;
   close: number;
+  adjClose?: number;
   volume: number;
 }
 
@@ -561,6 +562,7 @@ export async function fetchHistory(symbol: string, exchange: string, period: str
   const ts: number[] = result.timestamp || [];
   const q = result.indicators?.quote?.[0] || {};
   const closes: (number | null)[] = q.close || [];
+  const adjCloses: (number | null)[] = result.indicators?.adjclose?.[0]?.adjclose || [];
   const opens: (number | null)[] = q.open || [];
   const highs: (number | null)[] = q.high || [];
   const lows: (number | null)[] = q.low || [];
@@ -570,6 +572,7 @@ export async function fetchHistory(symbol: string, exchange: string, period: str
   for (let i = 0; i < ts.length; i++) {
     const c = closes[i];
     if (c == null || !Number.isFinite(c)) continue;
+    const adj = adjCloses[i];
     const date = formatExchangeDate(ts[i], timeZone);
     byDate.set(date, {
       date,
@@ -578,6 +581,7 @@ export async function fetchHistory(symbol: string, exchange: string, period: str
       high: +(highs[i] ?? c).toFixed(2),
       low: +(lows[i] ?? c).toFixed(2),
       close: +c.toFixed(2),
+      adjClose: adj != null && Number.isFinite(adj) && adj > 0 ? +adj.toFixed(4) : +c.toFixed(2),
       volume: volumes[i] || 0,
     });
   }

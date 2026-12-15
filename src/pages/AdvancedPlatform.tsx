@@ -1,9 +1,12 @@
 import { useState, useMemo, useEffect } from "react";
+import { useQueries } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { SearchBar } from "@/components/SearchBar";
+import { stocksApi, type StockHistory } from "@/services/stocks";
 import {
+  alignPriceSeries,
   optimizePortfolio,
   OptimizationResult,
 } from "@/services/portfolioOptimizer";
@@ -98,37 +101,72 @@ export default function AdvancedPlatform() {
     "INFY",
   ]);
 
-  // Simulated daily returns generator for Markowitz optimization
-  const simulatedHistory = useMemo(() => {
-    const map: Record<string, number[]> = {};
-    const baseReturns: Record<string, { mean: number; vol: number }> = {
-      RELIANCE: { mean: 0.00065, vol: 0.014 },
-      TCS: { mean: 0.00055, vol: 0.012 },
-      HDFCBANK: { mean: 0.0006, vol: 0.0135 },
-      INFY: { mean: 0.0005, vol: 0.015 },
-      ITC: { mean: 0.00045, vol: 0.011 },
-      TATAMOTORS: { mean: 0.0008, vol: 0.019 },
-    };
+  // Fetch actual 1Y daily historical prices (adjusted close when available) for each selected asset
+  const historyQueries = useQueries({
+    queries: selectedSymbols.map((sym) => ({
+      queryKey: ["stock-history", sym, "NSE", "1y"],
+      queryFn: () => stocksApi.history(sym, "NSE", "1y"),
+      staleTime: 5 * 60_000,
+    })),
+  });
 
-    selectedSymbols.forEach((sym) => {
-      const p = baseReturns[sym] || { mean: 0.0005, vol: 0.013 };
-      const series: number[] = [];
-      for (let i = 0; i < 252; i++) {
-        // pseudo-random normal distribution
-        const u1 = Math.random() || 0.001;
-        const u2 = Math.random() || 0.001;
-        const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
-        series.push(p.mean + z * p.vol);
+  const historyLoading = historyQueries.some((q) => q.isLoading);
+  const historyError = historyQueries.find((q) => q.isError)?.error;
+
+  const { optResult, alignedMeta, optError } = useMemo<{
+    optResult: OptimizationResult | null;
+    alignedMeta: { startDate: string; endDate: string; observations: number } | null;
+    optError: string | null;
+  }>(() => {
+    if (historyLoading) return { optResult: null, alignedMeta: null, optError: null };
+    if (historyError) {
+      return {
+        optResult: null,
+        alignedMeta: null,
+        optError:
+          historyError instanceof Error
+            ? historyError.message
+            : "Failed to retrieve historical prices for selected equities.",
+      };
+    }
+
+    const priceMap: Record<string, StockHistory["points"]> = {};
+    for (let i = 0; i < selectedSymbols.length; i++) {
+      const pts = historyQueries[i]?.data?.points;
+      if (!pts || pts.length < 21) {
+        return {
+          optResult: null,
+          alignedMeta: null,
+          optError: `Insufficient historical price observations for ${selectedSymbols[i]}.`,
+        };
       }
-      map[sym] = series;
-    });
+      priceMap[selectedSymbols[i]] = pts;
+    }
 
-    return map;
-  }, [selectedSymbols]);
-
-  const optResult = useMemo<OptimizationResult>(() => {
-    return optimizePortfolio(selectedSymbols, simulatedHistory);
-  }, [selectedSymbols, simulatedHistory]);
+    try {
+      const aligned = alignPriceSeries(selectedSymbols, priceMap);
+      const res = optimizePortfolio(selectedSymbols, aligned.returnsMap, {
+        riskFreeRate: 0.065,
+        simulations: 400,
+        seed: 42,
+      });
+      return {
+        optResult: res,
+        alignedMeta: {
+          startDate: aligned.startDate,
+          endDate: aligned.endDate,
+          observations: aligned.observations,
+        },
+        optError: null,
+      };
+    } catch (err) {
+      return {
+        optResult: null,
+        alignedMeta: null,
+        optError: err instanceof Error ? err.message : "Optimization calculation failed.",
+      };
+    }
+  }, [selectedSymbols, historyQueries, historyLoading, historyError]);
 
   const toggleSymbol = (sym: string) => {
     if (selectedSymbols.includes(sym)) {
@@ -207,6 +245,31 @@ export default function AdvancedPlatform() {
               </div>
             </div>
 
+            {/* Observation Window & Methodology Banner */}
+            {alignedMeta && (
+              <div className="rounded-xl border border-border bg-card/60 px-4 py-3 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong className="text-foreground">Empirical Window:</strong>{" "}
+                  <span className="font-mono">{alignedMeta.startDate}</span> to{" "}
+                  <span className="font-mono">{alignedMeta.endDate}</span> ({alignedMeta.observations} aligned trading days)
+                </span>
+                <span className="font-mono text-[11px]">
+                  Rf: 6.50% · 252d ann. · Long-only (0–100%) · Adjusted close · Sample covariance
+                </span>
+              </div>
+            )}
+
+            {historyLoading ? (
+              <div className="rounded-2xl border border-border bg-card p-10 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                Loading and aligning historical daily bars for selected equities...
+              </div>
+            ) : optError || !optResult ? (
+              <div className="rounded-2xl border border-border bg-card p-8 text-center text-xs text-muted-foreground">
+                {optError || "Historical optimization data is currently unavailable."}
+              </div>
+            ) : (
+              <>
             {/* Optimal Portfolios Summary Cards */}
             <div className="grid gap-6 md:grid-cols-2">
               {/* Max Sharpe */}
@@ -234,7 +297,8 @@ export default function AdvancedPlatform() {
                   <div className="rounded-xl bg-background/50 border border-border p-3">
                     <span className="text-xs text-muted-foreground">Historical Return (Ann.)</span>
                     <div className="text-xl font-bold text-emerald-400 mt-0.5">
-                      +{optResult.maxSharpePortfolio.expectedReturnPct}%
+                      {optResult.maxSharpePortfolio.expectedReturnPct >= 0 ? "+" : ""}
+                      {optResult.maxSharpePortfolio.expectedReturnPct}%
                     </div>
                   </div>
                   <div className="rounded-xl bg-background/50 border border-border p-3">
@@ -411,6 +475,8 @@ export default function AdvancedPlatform() {
                 </div>
               </div>
             </div>
+              </>
+            )}
           </TabsContent>
 
           {/* TAB 2: UNIVERSAL TGT DEEP LEARNING */}

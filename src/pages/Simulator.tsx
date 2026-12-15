@@ -26,12 +26,15 @@ function simulateScenarios(
   monthlySip: number,
   years: number,
   annualReturnPct: number,
-  inflationPct: number
+  inflationPct: number,
+  adverseDrawdownPct: number,
+  adverseRecoveryPct: number
 ): SimYearPoint[] {
   const rows: SimYearPoint[] = [];
   const rBase = annualReturnPct / 100;
   const rCons = Math.max(0.01, (annualReturnPct - 3) / 100);
-  const rAdvRecovery = Math.max(0.02, (annualReturnPct - 4) / 100);
+  const rAdvYear1 = -Math.abs(adverseDrawdownPct) / 100;
+  const rAdvRecovery = adverseRecoveryPct / 100;
   const inf = inflationPct / 100;
 
   let valBase = lumpSum;
@@ -43,12 +46,11 @@ function simulateScenarios(
     const annualContribution = monthlySip * 12;
     invested += annualContribution;
 
-    // Monthly compounding for base & conservative
+    // Monthly compounding with start-of-month SIP contribution (annuity due)
     for (let m = 0; m < 12; m++) {
       valBase = (valBase + monthlySip) * (1 + rBase / 12);
       valCons = (valCons + monthlySip) * (1 + rCons / 12);
-      // Adverse scenario: -18% drawdown in Year 1, followed by slower recovery
-      const mRate = y === 1 ? -0.18 / 12 : rAdvRecovery / 12;
+      const mRate = y === 1 ? rAdvYear1 / 12 : rAdvRecovery / 12;
       valAdv = (valAdv + monthlySip) * (1 + mRate);
     }
 
@@ -71,11 +73,22 @@ export default function Simulator() {
   const [years, setYears] = useState(10);
   const [annualReturnPct, setAnnualReturnPct] = useState(12);
   const [inflationPct, setInflationPct] = useState(6);
+  const [adverseDrawdownPct, setAdverseDrawdownPct] = useState(18);
+  const [adverseRecoveryPct, setAdverseRecoveryPct] = useState(8);
   const [goalCorpus, setGoalCorpus] = useState(5_000_000);
 
   const series = useMemo(
-    () => simulateScenarios(lumpSum, monthlySip, years, annualReturnPct, inflationPct),
-    [lumpSum, monthlySip, years, annualReturnPct, inflationPct]
+    () =>
+      simulateScenarios(
+        lumpSum,
+        monthlySip,
+        years,
+        annualReturnPct,
+        inflationPct,
+        adverseDrawdownPct,
+        adverseRecoveryPct
+      ),
+    [lumpSum, monthlySip, years, annualReturnPct, inflationPct, adverseDrawdownPct, adverseRecoveryPct]
   );
 
   // Goal-based required monthly SIP calculation
@@ -161,6 +174,24 @@ export default function Simulator() {
             display={`${inflationPct.toFixed(1)}% p.a.`}
             onChange={setInflationPct}
           />
+          <SliderInput
+            label="Year-1 Adverse Drawdown"
+            value={adverseDrawdownPct}
+            min={5}
+            max={45}
+            step={1}
+            display={`-${adverseDrawdownPct}% in Y1`}
+            onChange={setAdverseDrawdownPct}
+          />
+          <SliderInput
+            label="Post-Drawdown Recovery Rate"
+            value={adverseRecoveryPct}
+            min={2}
+            max={18}
+            step={0.5}
+            display={`${adverseRecoveryPct.toFixed(1)}% p.a.`}
+            onChange={setAdverseRecoveryPct}
+          />
 
           <div className="border-t border-border pt-3 space-y-2">
             <SliderInput
@@ -180,8 +211,10 @@ export default function Simulator() {
             </div>
           </div>
 
-          <div className="rounded border border-border bg-background/60 p-3 text-[11px] text-muted-foreground leading-relaxed">
-            Hypothetical mathematical scenarios illustrate compounding and downside sensitivity under user-defined assumptions. They are not predictions or guarantees of future returns.
+          <div className="rounded border border-border bg-background/60 p-3 text-[11px] text-muted-foreground leading-relaxed space-y-1">
+            <div><strong className="text-foreground">Methodology:</strong> Monthly compounding at <code className="font-mono">r / 12</code> with start-of-month SIP contributions (annuity due).</div>
+            <div><strong className="text-foreground">Real Value:</strong> Nominal corpus discounted annually by <code className="font-mono">(1 + inflation)^year</code>.</div>
+            <div><strong className="text-foreground">Adverse Path:</strong> Applies <code className="font-mono">-{adverseDrawdownPct}%</code> in Year 1, then compounds at <code className="font-mono">{adverseRecoveryPct.toFixed(1)}% p.a.</code> from Year 2 onward.</div>
           </div>
         </div>
 
@@ -193,9 +226,9 @@ export default function Simulator() {
               <SummaryCell label={`Base (${annualReturnPct}%)`} value={formatCurrency(finalPoint.baseNominal)} highlight="up" />
               <SummaryCell label="Inflation-Adjusted" value={formatCurrency(finalPoint.baseReal)} sub={`At ${inflationPct}% inflation`} />
               <SummaryCell
-                label="Adverse Year-1 (-18%)"
+                label={`Adverse Y1 (-${adverseDrawdownPct}%)`}
                 value={formatCurrency(finalPoint.adverseNominal)}
-                sub="Stress path"
+                sub={`Recovers @ ${adverseRecoveryPct.toFixed(1)}% p.a.`}
                 highlight="warn"
               />
             </div>
@@ -234,7 +267,7 @@ export default function Simulator() {
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
                   <Area type="monotone" dataKey="baseNominal" name="Base (Nominal)" stroke="#2563eb" fill="#2563eb" fillOpacity={0.12} strokeWidth={2} isAnimationActive={false} />
                   <Area type="monotone" dataKey="baseReal" name="Base (Real Purchasing Power)" stroke="#10b981" fill="#10b981" fillOpacity={0.08} strokeWidth={1.75} isAnimationActive={false} />
-                  <Area type="monotone" dataKey="adverseNominal" name="Adverse Year-1 (-18%)" stroke="#f59e0b" fill="transparent" strokeWidth={1.5} strokeDasharray="4 4" isAnimationActive={false} />
+                  <Area type="monotone" dataKey="adverseNominal" name={`Adverse Y1 (-${adverseDrawdownPct}%)`} stroke="#f59e0b" fill="transparent" strokeWidth={1.5} strokeDasharray="4 4" isAnimationActive={false} />
                   <Area type="monotone" dataKey="invested" name="Capital Invested" stroke="#64748b" fill="transparent" strokeWidth={1.5} isAnimationActive={false} />
                 </AreaChart>
               </ResponsiveContainer>

@@ -90,6 +90,7 @@ export interface PricePoint {
   high: number;
   low: number;
   close: number;
+  adjClose?: number;
   volume: number;
 }
 

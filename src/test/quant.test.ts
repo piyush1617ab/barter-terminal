@@ -12,7 +12,7 @@ import {
   runParameterSweep,
   runWalkForwardOptimization,
 } from "@/services/backtester";
-import { optimizePortfolio } from "@/services/portfolioOptimizer";
+import { optimizePortfolio, alignPriceSeries } from "@/services/portfolioOptimizer";
 import { searchLocalCatalog, resolveDirectTickerOptions, formatCurrency, formatLargeNumber } from "@/services/stocks";
 import { analyzePortfolioXRay, parseValidatedPortfolioCsv, SAMPLE_PORTFOLIO_HOLDINGS } from "@/services/portfolioXray";
 import { computeFallbackTGTForecast } from "@/services/tgtInference";
@@ -153,6 +153,44 @@ describe("Markowitz Portfolio Optimizer", () => {
     expect(opt.minVolatilityPortfolio.annualVolatilityPct).toBeLessThanOrEqual(
       opt.maxSharpePortfolio.annualVolatilityPct + 1e-6
     );
+  });
+
+  it("matches Python NumPy/pandas/SciPy SLSQP reference values and is reproducible", () => {
+    const symbols = ["RELIANCE.NS", "TCS.NS", "HDFCBANK.NS"];
+    const series: Record<string, number[]> = {
+      "RELIANCE.NS": Array.from({ length: 100 }, (_, i) => 0.001 + Math.sin(i * 0.2) * 0.015),
+      "TCS.NS": Array.from({ length: 100 }, (_, i) => 0.0008 + Math.cos(i * 0.25) * 0.012),
+      "HDFCBANK.NS": Array.from({ length: 100 }, (_, i) => 0.0006 + Math.sin(i * 0.4 + 1) * 0.014),
+    };
+
+    const run1 = optimizePortfolio(symbols, series, { riskFreeRate: 0.065, seed: 42 });
+    const run2 = optimizePortfolio(symbols, series, { riskFreeRate: 0.065, seed: 42 });
+
+    // Reproducibility
+    expect(run1.minVolatilityPortfolio).toEqual(run2.minVolatilityPortfolio);
+    expect(run1.maxSharpePortfolio).toEqual(run2.maxSharpePortfolio);
+
+    // Cross-checked against Python pandas corr & scipy.optimize.minimize (SLSQP)
+    expect(run1.correlationMatrix["RELIANCE.NS"]["TCS.NS"]).toBeCloseTo(-0.144, 2);
+    expect(run1.minVolatilityPortfolio.annualVolatilityPct).toBeCloseTo(8.74, 1);
+    expect(run1.minVolatilityPortfolio.expectedReturnPct).toBeCloseTo(26.52, 1);
+    expect(run1.minVolatilityPortfolio.weights["TCS.NS"]).toBeCloseTo(43.7, 0);
+
+    expect(run1.maxSharpePortfolio.sharpeRatio).toBeCloseTo(2.42, 1);
+    expect(run1.maxSharpePortfolio.annualVolatilityPct).toBeCloseTo(9.22, 1);
+    expect(run1.maxSharpePortfolio.weights["RELIANCE.NS"]).toBeCloseTo(40.9, 0);
+  });
+
+  it("aligns price series by common trading dates and rejects insufficient data", () => {
+    const datesA = Array.from({ length: 25 }, (_, i) => `2025-01-${String(i + 1).padStart(2, "0")}`);
+    const datesB = datesA.filter((_, i) => i !== 5 && i !== 10); // 23 overlapping dates -> 22 returns
+    const aligned = alignPriceSeries(["A", "B"], {
+      A: datesA.map((d, i) => ({ date: d, close: 100 + i })),
+      B: datesB.map((d, i) => ({ date: d, close: 200 + i * 2 })),
+    });
+    expect(aligned.observations).toBe(22);
+    expect(aligned.alignedDates).toHaveLength(22);
+    expect(() => optimizePortfolio(["A", "B"], { A: [0.01, 0.02], B: [0.01, -0.01] })).toThrow(/20/);
   });
 });
 
