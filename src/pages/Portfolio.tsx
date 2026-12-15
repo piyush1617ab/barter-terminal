@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Trash2, Pencil, Upload, FlaskConical, X, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, Pencil, Upload, Download, FlaskConical, X, AlertTriangle } from "lucide-react";
 import { SearchBar } from "@/components/SearchBar";
 import { StockAvatar } from "@/components/StockAvatar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -98,6 +98,31 @@ export default function Portfolio() {
     SAMPLE_PORTFOLIO_HOLDINGS.forEach((h) => add(h));
   };
 
+  const handleExportCsv = () => {
+    const header = "symbol,exchange,quantity,avg_price,ltp,current_value,weight_pct,pnl";
+    const rows = xray.breakdown.map((b) => {
+      const h = holdings.find((x) => x.symbol === b.symbol);
+      return [
+        b.symbol,
+        b.exchange,
+        h?.quantity ?? 0,
+        h?.avg_price ?? 0,
+        h?.current_price ?? 0,
+        b.current.toFixed(2),
+        b.weightPct.toFixed(2),
+        b.pnl.toFixed(2),
+      ].join(",");
+    });
+    const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `barter-portfolio-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Exported portfolio report (CSV)");
+  };
+
   return (
     <div className="mx-auto max-w-[1360px] space-y-5">
       {/* Header */}
@@ -123,6 +148,13 @@ export default function Portfolio() {
               Sign in to save
             </Link>
           )}
+          <button
+            onClick={handleExportCsv}
+            disabled={holdings.length === 0}
+            className="inline-flex items-center gap-1.5 rounded border border-border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" /> Export CSV
+          </button>
           <button
             onClick={() => setShowCsv(true)}
             className="inline-flex items-center gap-1.5 rounded border border-border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-accent"

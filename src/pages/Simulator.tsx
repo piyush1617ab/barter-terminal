@@ -233,10 +233,25 @@ function SliderInput({
   onChange: (v: number) => void;
 }) {
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-xs">
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2 text-xs">
         <span className="text-muted-foreground">{label}</span>
-        <span className="font-mono font-semibold tabular-nums">{display}</span>
+        <div className="flex items-center gap-1.5">
+          <input
+            type="number"
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            onChange={(e) => {
+              const num = Number(e.target.value);
+              if (Number.isFinite(num)) onChange(Math.max(min, Math.min(max, num)));
+            }}
+            aria-label={label}
+            className="w-24 rounded border border-border bg-background px-2 py-0.5 text-right text-xs font-medium tabular-nums outline-none focus:ring-1 focus:ring-primary"
+          />
+          <span className="text-[11px] text-muted-foreground tabular-nums hidden sm:inline">({display})</span>
+        </div>
       </div>
       <input
         type="range"

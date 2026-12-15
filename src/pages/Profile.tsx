@@ -175,6 +175,20 @@ export default function Profile() {
               <button onClick={signOut} className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-medium hover:bg-accent transition">
                 <LogOut size={16} /> Sign Out
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!user) return;
+                  Object.keys(localStorage)
+                    .filter((k) => k.startsWith("barter_") || k.startsWith("tradesense_"))
+                    .forEach((k) => localStorage.removeItem(k));
+                  toast.success("All local account data deleted");
+                  void signOut();
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition"
+              >
+                Delete Data
+              </button>
             </div>
           </div>
         )}

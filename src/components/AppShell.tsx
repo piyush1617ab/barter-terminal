@@ -46,35 +46,34 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    title: "CORE",
+    title: "MENU",
     items: [
-      { label: "Home", to: "/", icon: LayoutDashboard },
-      { label: "Explore", to: "/sectors", icon: Compass },
+      { label: "Home", to: "/home", icon: LayoutDashboard },
+      { label: "Explore", to: "/explore", icon: Compass },
       { label: "Portfolio", to: "/portfolio", icon: Briefcase },
-      { label: "Research", to: "/stock/RELIANCE?ex=NSE", icon: TrendingUp },
-      { label: "Simulator", to: "/simulator", icon: Calculator },
+      { label: "Plan", to: "/plan", icon: Calculator },
       { label: "Learn", to: "/learn", icon: BookOpen },
+      { label: "Research Lab", to: "/quant", icon: FlaskConical },
     ],
   },
   {
-    title: "TOOLS",
+    title: "DISCOVER & TOOLS",
     items: [
       { label: "Watchlist", to: "/watchlist", icon: Bookmark },
       { label: "Comparison", to: "/compare", icon: Scale },
       { label: "Technicals", to: "/technicals", icon: SlidersHorizontal },
-      { label: "Quant Lab", to: "/quant", icon: FlaskConical },
       { label: "Portfolio Opt", to: "/advanced", icon: PieChart },
-      { label: "News", to: "/news", icon: Newspaper },
-      { label: "Beta & Feedback", to: "/about", icon: Info },
+      { label: "Market News", to: "/news", icon: Newspaper },
+      { label: "Help & FAQ", to: "/help", icon: Info },
     ],
   },
 ];
 
 const MOBILE_NAV = [
-  { label: "Home", to: "/", icon: LayoutDashboard },
-  { label: "Explore", to: "/sectors", icon: Compass },
+  { label: "Home", to: "/home", icon: LayoutDashboard },
+  { label: "Explore", to: "/explore", icon: Compass },
   { label: "Portfolio", to: "/portfolio", icon: Briefcase },
-  { label: "Simulator", to: "/simulator", icon: Calculator },
+  { label: "Plan", to: "/plan", icon: Calculator },
   { label: "Learn", to: "/learn", icon: BookOpen },
 ];
 
@@ -95,7 +94,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const isActive = (to: string) => {
     const base = to.split("?")[0];
-    if (base === "/") return pathname === "/" || pathname === "/overview";
+    if (base === "/home") return pathname === "/home" || pathname === "/overview" || pathname === "/dashboard";
+    if (base === "/explore") return pathname === "/explore" || pathname === "/sectors";
+    if (base === "/plan") return pathname === "/plan" || pathname === "/simulator";
     return pathname === base || (base.startsWith("/stock") && pathname.startsWith("/stock"));
   };
 
@@ -307,7 +308,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span>
             <strong className="text-foreground">{BRAND.wordmark}</strong> — {BRAND.tagline}
           </span>
-          <span>{BRAND.disclaimer}</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link to="/help" className="hover:text-foreground">Help &amp; FAQ</Link>
+            <Link to="/disclosures" className="hover:text-foreground">Disclosures</Link>
+            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link to="/terms" className="hover:text-foreground">Terms</Link>
+          </div>
         </footer>
       </div>
 

@@ -312,7 +312,7 @@ export default function Index() {
         <div className="rounded-md border border-border bg-card p-4 flex flex-col justify-between gap-4">
           <div>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold">NSE Sector Breadth</h2>
+              <h2 className="text-sm font-semibold">Tracked Watchlist Breadth (16 NSE)</h2>
               <Link to="/technicals" className="text-[11px] text-primary hover:underline">
                 Heatmap
               </Link>

@@ -91,7 +91,7 @@ async function fetchFundamentals(ticker: string): Promise<FundamentalsData | nul
     const marginRaw = num(finMod.profitMargins);
 
     return {
-      marketCap: num(priceMod.marketCap),
+      marketCap: num(priceMod.marketCap) ?? num(detailMod.marketCap),
       pe: num(detailMod.trailingPE),
       forwardPE: num(detailMod.forwardPE) ?? num(statsMod.forwardPE),
       pb: num(statsMod.priceToBook),
@@ -540,7 +540,13 @@ async function searchStocks(query: string) {
 
 export async function fetchNews(symbol: string, exchange: string) {
   const ticker = buildTicker(symbol, exchange);
-  const queries = [ticker, symbol.replace(/\.(NS|BO)$/i, "").replace("^", "")];
+  const cleanSym = symbol.replace(/\.(NS|BO)$/i, "").replace("^", "");
+  const isIndian =
+    ticker.endsWith(".NS") ||
+    ticker.endsWith(".BO") ||
+    exchange.toUpperCase() === "NSE" ||
+    exchange.toUpperCase() === "BSE";
+  const queries = isIndian ? [ticker, `${cleanSym} India stock`, cleanSym] : [ticker, cleanSym];
   let news: Array<{ title: string; publisher?: string; providerPublishTime?: number; link: string }> = [];
 
   for (const q of queries) {

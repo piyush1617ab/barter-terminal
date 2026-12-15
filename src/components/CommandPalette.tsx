@@ -29,18 +29,19 @@ interface Props {
 }
 
 const ROUTES = [
-  { label: "Home", path: "/", icon: LayoutDashboard, group: "Core" },
-  { label: "Explore Markets & Screener", path: "/sectors", icon: TrendingUp, group: "Core" },
-  { label: "Portfolio Intelligence & X-Ray", path: "/portfolio", icon: Briefcase, group: "Core" },
-  { label: "Investment Simulator", path: "/simulator", icon: FlaskConical, group: "Core" },
-  { label: "Learn (Academy)", path: "/learn", icon: BookOpen, group: "Core" },
-  { label: "Watchlist", path: "/watchlist", icon: Bookmark, group: "Tools" },
-  { label: "News Wire", path: "/news", icon: Newspaper, group: "Tools" },
-  { label: "Stock Comparison", path: "/compare", icon: Scale, group: "Tools" },
-  { label: "Technical Analysis & Screener", path: "/technicals", icon: TrendingUp, group: "Tools" },
-  { label: "Strategy Backtesting", path: "/quant", icon: FlaskConical, group: "Tools" },
-  { label: "Portfolio Optimization", path: "/advanced", icon: PieChart, group: "Tools" },
-  { label: "About & Beta Feedback", path: "/about", icon: BookOpen, group: "Tools" },
+  { label: "Public Overview", path: "/", icon: LayoutDashboard, group: "Menu" },
+  { label: "Home Dashboard", path: "/home", icon: LayoutDashboard, group: "Menu" },
+  { label: "Explore Markets & Screener", path: "/explore", icon: TrendingUp, group: "Menu" },
+  { label: "Portfolio Intelligence & X-Ray", path: "/portfolio", icon: Briefcase, group: "Menu" },
+  { label: "Plan (SIP & Goal Simulator)", path: "/plan", icon: FlaskConical, group: "Menu" },
+  { label: "Learn (Barter Learn)", path: "/learn", icon: BookOpen, group: "Menu" },
+  { label: "Research Lab (Backtesting)", path: "/quant", icon: FlaskConical, group: "Research Lab" },
+  { label: "Watchlist", path: "/watchlist", icon: Bookmark, group: "Research Lab" },
+  { label: "News Wire", path: "/news", icon: Newspaper, group: "Research Lab" },
+  { label: "Stock Comparison", path: "/compare", icon: Scale, group: "Research Lab" },
+  { label: "Technical Analysis", path: "/technicals", icon: TrendingUp, group: "Research Lab" },
+  { label: "Portfolio Optimization", path: "/advanced", icon: PieChart, group: "Research Lab" },
+  { label: "Help, Methodology & FAQ", path: "/help", icon: BookOpen, group: "Info" },
 ];
 
 export function CommandPalette({ open, onOpenChange }: Props) {

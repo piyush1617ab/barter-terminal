@@ -197,8 +197,8 @@ export default function Compare() {
                             const num = typeof v === "number" ? v : null;
                             const colorClass = isChange && num !== null ? (num >= 0 ? "text-success" : "text-danger") : "";
                             return (
-                              <td key={i} className={`px-5 py-3 tabular-nums font-semibold ${colorClass} ${isBest ? "text-success" : ""}`}>
-                                {display}{isBest && <span className="ml-1.5 text-[10px] uppercase tracking-wider rounded-full bg-success/15 text-success px-1.5 py-0.5 font-bold">Best</span>}
+                              <td key={i} className={`px-5 py-3 tabular-nums font-semibold ${colorClass}`}>
+                                {display}
                               </td>
                             );
                           })}

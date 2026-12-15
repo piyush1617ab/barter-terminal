@@ -29,6 +29,7 @@ const QuantLab = lazy(() => import("./pages/QuantLab"));
 const AdvancedPlatform = lazy(() => import("./pages/AdvancedPlatform"));
 const Simulator = lazy(() => import("./pages/Simulator"));
 const Landing = lazy(() => import("./pages/Landing"));
+const InfoPages = lazy(() => import("./pages/InfoPages"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient({
@@ -77,7 +78,9 @@ const App = () => (
               <AppErrorBoundary>
                 <Suspense fallback={<Fallback />}>
                 <Routes>
-                  <Route path="/" element={<Index />} />
+                  <Route path="/" element={<Landing />} />
+                  <Route path="/home" element={<Index />} />
+                  <Route path="/dashboard" element={<Index />} />
                   <Route path="/overview" element={<Index />} />
                   <Route path="/login" element={<Login />} />
                   <Route path="/signup" element={<Signup />} />
@@ -86,8 +89,13 @@ const App = () => (
                   <Route path="/stock/:symbol" element={<StockDetail />} />
                   <Route path="/health" element={<Health />} />
                   <Route path="/portfolio" element={<Portfolio />} />
+                  <Route path="/plan" element={<Simulator />} />
                   <Route path="/simulator" element={<Simulator />} />
                   <Route path="/about" element={<Landing />} />
+                  <Route path="/help" element={<InfoPages />} />
+                  <Route path="/privacy" element={<InfoPages />} />
+                  <Route path="/terms" element={<InfoPages />} />
+                  <Route path="/disclosures" element={<InfoPages />} />
                   <Route path="/watchlist" element={<ProtectedRoute><Watchlist /></ProtectedRoute>} />
                   <Route path="/learn" element={<Learn />} />
                   <Route path="/news" element={<NewsTerminal />} />
@@ -95,6 +103,7 @@ const App = () => (
                   <Route path="/quant" element={<QuantLab />} />
                   <Route path="/advanced" element={<AdvancedPlatform />} />
                   <Route path="/compare" element={<Compare />} />
+                  <Route path="/explore" element={<Sectors />} />
                   <Route path="/sectors" element={<Sectors />} />
                   <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                   <Route path="*" element={<NotFound />} />
