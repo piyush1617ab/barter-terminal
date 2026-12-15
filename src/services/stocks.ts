@@ -2,12 +2,25 @@ import { ALL_INDIAN, GLOBAL_STOCKS } from "@/data/catalog";
 
 async function callStocks(body: Record<string, unknown>) {
   const action = String(body.action || "");
-  const useGet = action === "quote" || action === "history" || action === "search" || action === "news";
+  const useGet =
+    action === "quote" ||
+    action === "quotes" ||
+    action === "history" ||
+    action === "search" ||
+    action === "news";
   let res: Response;
   if (useGet) {
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(body)) {
-      if (v !== undefined && v !== null) qs.set(k, String(v));
+      if (v === undefined || v === null) continue;
+      if (k === "symbols" && Array.isArray(v)) {
+        const serialized = v
+          .map((s: { symbol: string; exchange?: string }) => `${s.symbol}:${s.exchange || "NSE"}`)
+          .join(",");
+        qs.set("symbols", serialized);
+      } else {
+        qs.set(k, String(v));
+      }
     }
     res = await fetch(`/api/stocks?${qs.toString()}`);
   } else {

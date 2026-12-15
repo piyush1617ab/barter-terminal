@@ -202,7 +202,9 @@ async function withSharedCache<T>(key: string, ttlSec: number, loader: () => Pro
       }
       return fresh;
     } catch (err) {
-      if (local) return { ...(local.data as Record<string, unknown>), stale: true } as T;
+      if (local && local.data && typeof local.data === "object") {
+        return { ...(local.data as Record<string, unknown>), stale: true } as T;
+      }
       throw err;
     } finally {
       inflight.delete(key);
@@ -211,6 +213,28 @@ async function withSharedCache<T>(key: string, ttlSec: number, loader: () => Pro
 
   inflight.set(key, p);
   return p;
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<R>
+): Promise<PromiseSettledResult<R>[]> {
+  const results: PromiseSettledResult<R>[] = new Array(items.length);
+  let idx = 0;
+  const run = async () => {
+    while (idx < items.length) {
+      const i = idx++;
+      try {
+        const value = await worker(items[i]);
+        results[i] = { status: "fulfilled", value };
+      } catch (reason) {
+        results[i] = { status: "rejected", reason };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, Math.max(1, items.length)) }, run));
+  return results;
 }
 
 function buildTicker(symbol: string, exchange = "NSE"): string {
@@ -882,13 +906,26 @@ export function yahooStocksMiddleware() {
         result = await withSharedCache(`quote-full:v4:${buildTicker(symbol, exchange)}`, 60, () =>
           fetchQuote(symbol, exchange, true)
         );
-      } else if (action === "quotes" && Array.isArray(symbols)) {
-        const settled = await Promise.allSettled(
-          symbols.slice(0, 50).map((s: { symbol: string; exchange?: string }) =>
+      } else if (action === "quotes") {
+        const parsedSymbols: Array<{ symbol: string; exchange?: string }> = Array.isArray(symbols)
+          ? symbols
+          : typeof symbols === "string"
+            ? symbols
+                .split(",")
+                .map((entry) => entry.trim())
+                .filter(Boolean)
+                .map((entry) => {
+                  const [sym, ex] = entry.split(":");
+                  return { symbol: sym, exchange: ex || "NSE" };
+                })
+            : [];
+        const settled = await mapWithConcurrency(
+          parsedSymbols.slice(0, 50),
+          10,
+          (s) =>
             withSharedCache(`quote:v2:${buildTicker(s.symbol, s.exchange || "NSE")}`, 60, () =>
               fetchQuote(s.symbol, s.exchange || "NSE")
             )
-          )
         );
         result = {
           quotes: settled
