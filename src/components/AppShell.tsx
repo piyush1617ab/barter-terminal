@@ -49,7 +49,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "WORKSPACE",
     items: [
-      { label: "Overview", to: "/", icon: LayoutDashboard },
+      { label: "Overview", to: "/overview", icon: LayoutDashboard },
       { label: "Markets", to: "/sectors", icon: BarChart2 },
       { label: "Watchlist", to: "/watchlist", icon: Bookmark },
       { label: "Portfolio", to: "/portfolio", icon: Briefcase },
@@ -94,7 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const isActive = (to: string) => {
     const base = to.split("?")[0];
-    if (base === "/") return pathname === "/";
+    if (base === "/overview") return pathname === "/overview" || (pathname === "/" && Boolean(user));
     return pathname === base || (base.startsWith("/stock") && pathname.startsWith("/stock"));
   };
 

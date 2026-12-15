@@ -4,7 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { CopilotProvider } from "@/contexts/CopilotContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
@@ -41,6 +41,12 @@ const Fallback = () => (
   </div>
 );
 
+const HomeRoute = () => {
+  const { user, loading } = useAuth();
+  if (loading) return <Fallback />;
+  return user ? <Index /> : <Login />;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <BrowserRouter>
@@ -53,7 +59,8 @@ const App = () => (
               <AppShell>
                 <Suspense fallback={<Fallback />}>
                   <Routes>
-                    <Route path="/" element={<Index />} />
+                    <Route path="/" element={<HomeRoute />} />
+                    <Route path="/overview" element={<Index />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/signup" element={<Signup />} />
                     <Route path="/forgot-password" element={<ForgotPassword />} />

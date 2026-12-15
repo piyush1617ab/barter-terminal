@@ -124,6 +124,16 @@ export default function Login() {
               Create an account
             </Link>
           </p>
+
+          <div className="mt-4 border-t border-border pt-4 text-center">
+            <Link
+              to="/overview"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-foreground"
+            >
+              Explore live market terminal as guest
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
         </div>
       </div>
     </div>
