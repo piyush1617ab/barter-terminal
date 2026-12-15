@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 export function BarterLogo({ to = "/", compact = false }: { to?: string; compact?: boolean }) {
   return (
-    <Link to={to} className="inline-flex items-center gap-2.5 group focus:outline-none">
+    <Link to={to} className="inline-flex items-center gap-2.5 focus:outline-none">
       <svg
         width="26"
         height="26"
@@ -11,18 +11,22 @@ export function BarterLogo({ to = "/", compact = false }: { to?: string; compact
         aria-hidden="true"
         className="shrink-0"
       >
-        <rect width="32" height="32" rx="6" fill="#172C3A" />
+        <rect width="32" height="32" rx="7" className="fill-foreground" />
         <path
-          d="M8 9.5H17.5C19.9853 9.5 22 11.5147 22 14C22 15.6569 21.1046 17.1046 19.75 17.8868C21.391 18.6132 22.5 20.2465 22.5 22.125C22.5 24.6793 20.4293 26.75 17.875 26.75H8V9.5Z"
-          stroke="#F7F5EF"
+          d="M9.5 8.5H17C19.4853 8.5 21.5 10.5147 21.5 13C21.5 14.52 20.746 15.864 19.59 16.68C21.18 17.39 22.25 18.99 22.25 20.85C22.25 23.35 20.22 25.38 17.72 25.38H9.5V8.5Z"
+          className="stroke-background"
           strokeWidth="2.2"
           strokeLinejoin="round"
         />
-        <path d="M8 17.75H18" stroke="#B79560" strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx="24.5" cy="8.5" r="2.2" fill="#476653" />
+        <path
+          d="M9.5 16.75H18.25"
+          className="stroke-background"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
       </svg>
       {!compact && (
-        <span className="font-editorial text-xl font-semibold tracking-tight text-foreground">
+        <span className="text-[17px] font-semibold tracking-tight text-foreground">
           Barter
         </span>
       )}
