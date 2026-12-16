@@ -62,6 +62,7 @@ export interface BacktestResult {
     positionSizePct: number;
     barsPerYear: number;
     elapsedYears: number;
+    executionModel: string;
   };
   equityCurve: EquityPoint[];
   trades: TradeLog[];
@@ -75,11 +76,26 @@ export function runBacktest(
     throw new Error("Insufficient data for backtesting (requires at least 30 historical bars).");
   }
 
-  const closes = points.map((p) => p.close);
-  const dates = points.map((p) => p.date);
-  const n = points.length;
+  // Corporate-action adjusted OHLC when adjClose is provided
+  const adjBars = points.map((p) => {
+    const ratio = p.adjClose && p.adjClose > 0 && p.close > 0 ? p.adjClose / p.close : 1;
+    return {
+      date: p.date,
+      open: (p.open > 0 ? p.open : p.close) * ratio,
+      high: (p.high > 0 ? p.high : p.close) * ratio,
+      low: (p.low > 0 ? p.low : p.close) * ratio,
+      close: p.close * ratio,
+    };
+  });
 
-  // Pre-calculate indicators
+  const opens = adjBars.map((b) => b.open);
+  const highs = adjBars.map((b) => b.high);
+  const lows = adjBars.map((b) => b.low);
+  const closes = adjBars.map((b) => b.close);
+  const dates = adjBars.map((b) => b.date);
+  const n = adjBars.length;
+
+  // Pre-calculate indicators using closing prices only
   const fastMA = calculateEMA(closes, params.fastPeriod);
   const slowMA = calculateEMA(closes, params.slowPeriod);
   const rsi = calculateRSI(closes, 14);
@@ -97,103 +113,47 @@ export function runBacktest(
   const trades: TradeLog[] = [];
   const equityCurve: EquityPoint[] = [];
 
-  const benchmarkStartPrice = closes[0];
+  const benchmarkStartPrice = opens[0] > 0 ? opens[0] : closes[0];
   let tradeCounter = 1;
+  let pendingAction: "BUY" | "SELL" | null = null;
+  let rawEntryRef = 0;
+
+  const closeOpenPosition = (exitDate: string, rawPrice: number, reason: TradeLog["reason"]) => {
+    const currentTrade = trades[trades.length - 1];
+    if (!currentTrade || currentTrade.status !== "OPEN" || shares <= 0) return;
+    const execExitPrice = rawPrice * (1 - slippageRate);
+    const netProceeds = shares * execExitPrice * (1 - commissionRate);
+    const costBasis = currentTrade.entryCostBasis ?? shares * currentTrade.entryPrice;
+    cash += netProceeds;
+    currentTrade.exitDate = exitDate;
+    currentTrade.exitPrice = +execExitPrice.toFixed(2);
+    currentTrade.profitOrLoss = +(netProceeds - costBasis).toFixed(2);
+    currentTrade.returnPct = costBasis > 0 ? +(((netProceeds - costBasis) / costBasis) * 100).toFixed(2) : 0;
+    currentTrade.status = "CLOSED";
+    currentTrade.reason = reason;
+    shares = 0;
+    rawEntryRef = 0;
+  };
+
+  const warmup = Math.max(params.fastPeriod, params.slowPeriod, 25);
 
   for (let i = 0; i < n; i++) {
-    const currentPrice = closes[i];
+    const barOpen = opens[i];
+    const barHigh = highs[i];
+    const barLow = lows[i];
+    const barClose = closes[i];
     const currentDate = dates[i];
 
-    // Check open trade for Stop Loss or Take Profit
-    if (shares > 0 && trades.length > 0) {
-      const currentTrade = trades[trades.length - 1];
-      if (currentTrade.status === "OPEN") {
-        const grossPnlPct = ((currentPrice - currentTrade.entryPrice) / currentTrade.entryPrice) * 100;
-
-        let exitReason: "STOP_LOSS" | "TAKE_PROFIT" | "SIGNAL_EXIT" | null = null;
-        if (params.stopLossPct > 0 && grossPnlPct <= -params.stopLossPct) {
-          exitReason = "STOP_LOSS";
-        } else if (params.takeProfitPct > 0 && grossPnlPct >= params.takeProfitPct) {
-          exitReason = "TAKE_PROFIT";
-        }
-
-        if (exitReason) {
-          const execExitPrice = currentPrice * (1 - slippageRate);
-          const netProceeds = shares * execExitPrice * (1 - commissionRate);
-          const costBasis = currentTrade.entryCostBasis ?? shares * currentTrade.entryPrice;
-          cash += netProceeds;
-          currentTrade.exitDate = currentDate;
-          currentTrade.exitPrice = +execExitPrice.toFixed(2);
-          currentTrade.profitOrLoss = +(netProceeds - costBasis).toFixed(2);
-          currentTrade.returnPct = costBasis > 0 ? +(((netProceeds - costBasis) / costBasis) * 100).toFixed(2) : 0;
-          currentTrade.status = "CLOSED";
-          currentTrade.reason = exitReason;
-          shares = 0;
-        }
-      }
-    }
-
-    // Determine Buy / Sell Signals based on Strategy Type
-    let buySignal = false;
-    let sellSignal = false;
-
-    if (i >= Math.max(params.fastPeriod, params.slowPeriod, 25)) {
-      if (params.type === "ma-cross") {
-        // Fast crosses above slow
-        if (fastMA[i - 1] <= slowMA[i - 1] && fastMA[i] > slowMA[i]) {
-          buySignal = true;
-        } else if (fastMA[i - 1] >= slowMA[i - 1] && fastMA[i] < slowMA[i]) {
-          sellSignal = true;
-        }
-      } else if (params.type === "rsi-reversion") {
-        // Buy oversold recovery, sell overbought
-        if (rsi[i - 1] < params.rsiOversold && rsi[i] >= params.rsiOversold) {
-          buySignal = true;
-        } else if (rsi[i] > params.rsiOverbought) {
-          sellSignal = true;
-        }
-      } else if (params.type === "bb-breakout") {
-        // Buy when breaking upper band, sell when closing below middle
-        if (closes[i - 1] <= bb.upper[i - 1] && closes[i] > bb.upper[i]) {
-          buySignal = true;
-        } else if (closes[i] < bb.middle[i]) {
-          sellSignal = true;
-        }
-      } else {
-        // Momentum trend
-        if (fastMA[i] > slowMA[i] && rsi[i] > 50 && rsi[i] < 68) {
-          buySignal = true;
-        } else if (rsi[i] < 45 || fastMA[i] < slowMA[i]) {
-          sellSignal = true;
-        }
-      }
-    }
-
-    // Execute Sell Signal
-    if (sellSignal && shares > 0) {
-      const currentTrade = trades[trades.length - 1];
-      if (currentTrade && currentTrade.status === "OPEN") {
-        const execExitPrice = currentPrice * (1 - slippageRate);
-        const netProceeds = shares * execExitPrice * (1 - commissionRate);
-        const costBasis = currentTrade.entryCostBasis ?? shares * currentTrade.entryPrice;
-        cash += netProceeds;
-        currentTrade.exitDate = currentDate;
-        currentTrade.exitPrice = +execExitPrice.toFixed(2);
-        currentTrade.profitOrLoss = +(netProceeds - costBasis).toFixed(2);
-        currentTrade.returnPct = costBasis > 0 ? +(((netProceeds - costBasis) / costBasis) * 100).toFixed(2) : 0;
-        currentTrade.status = "CLOSED";
-        currentTrade.reason = "SIGNAL_EXIT";
-        shares = 0;
-      }
-    }
-
-    // Execute Buy Signal (configurable position sizing with commission & slippage)
-    if (buySignal && shares === 0 && cash > 0) {
+    // 1. Execute pending signal generated at close of bar i-1 at bar i's OPEN (zero look-ahead)
+    if (pendingAction === "SELL" && shares > 0) {
+      closeOpenPosition(currentDate, barOpen, "SIGNAL_EXIT");
+    } else if (pendingAction === "BUY" && shares === 0 && cash > 0) {
       const alloc = cash * positionFraction;
-      const execEntryPrice = currentPrice * (1 + slippageRate);
+      const execEntryPrice = barOpen * (1 + slippageRate);
       const netInvested = alloc / (1 + commissionRate);
       shares = netInvested / execEntryPrice;
       cash -= alloc;
+      rawEntryRef = execEntryPrice;
       trades.push({
         id: tradeCounter++,
         type: "BUY",
@@ -203,46 +163,87 @@ export function runBacktest(
         status: "OPEN",
       });
     }
+    pendingAction = null;
 
-    // Portfolio Valuation on day i
-    const totalVal = cash + (shares * currentPrice);
-    if (totalVal > peakCapital) {
-      peakCapital = totalVal;
+    // 2. Check OHLC Stop-Loss / Take-Profit (gap-through open + conservative stop-first tie-break)
+    if (shares > 0 && rawEntryRef > 0) {
+      const stopLevel = rawEntryRef * (1 - params.stopLossPct / 100);
+      const targetLevel = rawEntryRef * (1 + params.takeProfitPct / 100);
+
+      if (params.stopLossPct > 0 && barOpen <= stopLevel) {
+        closeOpenPosition(currentDate, barOpen, "STOP_LOSS");
+      } else if (params.takeProfitPct > 0 && barOpen >= targetLevel) {
+        closeOpenPosition(currentDate, barOpen, "TAKE_PROFIT");
+      } else {
+        const hitStop = params.stopLossPct > 0 && barLow <= stopLevel;
+        const hitTarget = params.takeProfitPct > 0 && barHigh >= targetLevel;
+        if (hitStop && hitTarget) {
+          // Conservative tie-break: assume adverse Stop-Loss fills first when both trigger inside 1 bar
+          closeOpenPosition(currentDate, stopLevel, "STOP_LOSS");
+        } else if (hitStop) {
+          closeOpenPosition(currentDate, stopLevel, "STOP_LOSS");
+        } else if (hitTarget) {
+          closeOpenPosition(currentDate, targetLevel, "TAKE_PROFIT");
+        }
+      }
     }
+
+    // 3. Evaluate completed-candle signals at close[i] for execution on open[i+1]
+    if (
+      i < n - 1 &&
+      i >= warmup &&
+      !Number.isNaN(fastMA[i]) &&
+      !Number.isNaN(slowMA[i]) &&
+      !Number.isNaN(rsi[i])
+    ) {
+      let buySignal = false;
+      let sellSignal = false;
+
+      if (params.type === "ma-cross") {
+        if (!Number.isNaN(fastMA[i - 1]) && !Number.isNaN(slowMA[i - 1])) {
+          if (fastMA[i - 1] <= slowMA[i - 1] && fastMA[i] > slowMA[i]) buySignal = true;
+          else if (fastMA[i - 1] >= slowMA[i - 1] && fastMA[i] < slowMA[i]) sellSignal = true;
+        }
+      } else if (params.type === "rsi-reversion") {
+        if (!Number.isNaN(rsi[i - 1])) {
+          if (rsi[i - 1] < params.rsiOversold && rsi[i] >= params.rsiOversold) buySignal = true;
+          else if (rsi[i] > params.rsiOverbought) sellSignal = true;
+        }
+      } else if (params.type === "bb-breakout") {
+        if (!Number.isNaN(bb.upper[i - 1]) && !Number.isNaN(bb.upper[i]) && !Number.isNaN(bb.middle[i])) {
+          if (closes[i - 1] <= bb.upper[i - 1] && barClose > bb.upper[i]) buySignal = true;
+          else if (barClose < bb.middle[i]) sellSignal = true;
+        }
+      } else {
+        if (fastMA[i] > slowMA[i] && rsi[i] > 50 && rsi[i] < 68) buySignal = true;
+        else if (rsi[i] < 45 || fastMA[i] < slowMA[i]) sellSignal = true;
+      }
+
+      if (shares > 0 && sellSignal) pendingAction = "SELL";
+      else if (shares === 0 && buySignal) pendingAction = "BUY";
+    }
+
+    // 4. Mark-to-market portfolio valuation at bar i close
+    const totalVal = cash + shares * barClose;
+    if (totalVal > peakCapital) peakCapital = totalVal;
     const currentDrawdown = peakCapital > 0 ? ((peakCapital - totalVal) / peakCapital) * 100 : 0;
-    if (currentDrawdown > maxDrawdown) {
-      maxDrawdown = currentDrawdown;
-    }
+    if (currentDrawdown > maxDrawdown) maxDrawdown = currentDrawdown;
 
-    const benchmarkVal = params.initialCapital * (currentPrice / benchmarkStartPrice);
+    const benchmarkVal = params.initialCapital * (barClose / benchmarkStartPrice);
 
     equityCurve.push({
       date: currentDate,
       strategyValue: Math.round(totalVal),
       benchmarkValue: Math.round(benchmarkVal),
       cash: Math.round(cash),
-      stockHoldingsValue: Math.round(shares * currentPrice),
+      stockHoldingsValue: Math.round(shares * barClose),
       drawdownPct: +currentDrawdown.toFixed(2),
     });
   }
 
-  // Close any open trade on the last bar
+  // Close any remaining open trade on the last bar
   if (shares > 0 && trades.length > 0) {
-    const lastBar = points[n - 1];
-    const currentTrade = trades[trades.length - 1];
-    if (currentTrade.status === "OPEN") {
-      const execExitPrice = lastBar.close * (1 - slippageRate);
-      const netProceeds = shares * execExitPrice * (1 - commissionRate);
-      const costBasis = currentTrade.entryCostBasis ?? shares * currentTrade.entryPrice;
-      cash += netProceeds;
-      currentTrade.exitDate = lastBar.date;
-      currentTrade.exitPrice = +execExitPrice.toFixed(2);
-      currentTrade.profitOrLoss = +(netProceeds - costBasis).toFixed(2);
-      currentTrade.returnPct = costBasis > 0 ? +(((netProceeds - costBasis) / costBasis) * 100).toFixed(2) : 0;
-      currentTrade.status = "CLOSED";
-      currentTrade.reason = "END_OF_DATA";
-      shares = 0;
-    }
+    closeOpenPosition(dates[n - 1], closes[n - 1], "END_OF_DATA");
   }
 
   const finalCapital = equityCurve[equityCurve.length - 1].strategyValue;
@@ -332,6 +333,7 @@ export function runBacktest(
       positionSizePct: +(positionFraction * 100).toFixed(0),
       barsPerYear,
       elapsedYears: +years.toFixed(2),
+      executionModel: "Signal on close[t] -> Next-bar open[t+1] fill; OHLC SL/TP with gap-through & stop-first tie-break",
     },
     equityCurve,
     trades,

@@ -194,9 +194,10 @@ df['slow_ema'] = df['Close'].ewm(span=50, adjust=False).mean()
 df['signal'] = np.where(df['fast_ema'] > df['slow_ema'], 1, 0)`
 }
 
-# 3. Strategy Returns Simulation
-df['market_return'] = df['Close'].pct_change()
-df['strategy_return'] = df['market_return'] * df['signal'].shift(1)
+# 3. Zero-Look-Ahead Next-Bar Open Execution (Signal at close[t] -> Fill at open[t+1])
+df['exec_position'] = df['signal'].shift(1).fillna(0)
+df['open_to_open_ret'] = df['Open'].shift(-1).pct_change()
+df['strategy_return'] = (df['open_to_open_ret'] * df['exec_position']).fillna(0)
 
 # 4. Performance Metrics
 total_strategy_return = (1 + df['strategy_return']).cumprod().iloc[-1] - 1
@@ -554,7 +555,9 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
                         Equity Growth: Strategy vs Benchmark
                       </h3>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Historical equity curve compounded over time starting from {formatCurrency(initialCapital, currency)}.
+                        Historical equity curve compounded from {formatCurrency(initialCapital, currency)} ·{" "}
+                        {backtestResult.assumptions.executionModel} ({backtestResult.assumptions.commissionPct}% fee,{" "}
+                        {backtestResult.assumptions.slippagePct}% slippage).
                       </p>
                     </div>
                   </div>

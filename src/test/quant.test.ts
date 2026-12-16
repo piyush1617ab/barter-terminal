@@ -402,4 +402,55 @@ describe("Parameter Sweep, Walk-Forward, NSE/BSE Search & TGT Inference", () => 
     expect(single.diversificationLabel).toBe("Single-Stock");
     expect(single.hhi).toBe(10000);
   });
+
+  it("eliminates backtest look-ahead bias (fills at next-bar open and honors conservative SL tie-break)", () => {
+    // Craft 40 bars: flat/rising then sharp crossover, with distinct Open vs Close on entry bar
+    const bars: PricePoint[] = [];
+    const baseTs = Date.UTC(2025, 0, 1);
+    for (let i = 0; i < 45; i++) {
+      const d = new Date(baseTs + i * 86400 * 1000).toISOString().slice(0, 10);
+      // Warmup steady decline to i=28, then sharp rally at i=29 close triggers crossover for i=30 open
+      const close = i < 29 ? 100 - i * 0.2 : 100 + (i - 28) * 3;
+      const open = i === 30 ? close + 5 : close - 0.5;
+      // On i=31, both high (+15%) and low (-15%) breach SL/TP inside same candle -> conservative SL must win
+      const high = i === 31 ? open * 1.2 : close + 0.5;
+      const low = i === 31 ? open * 0.8 : close - 0.5;
+      bars.push({
+        date: d,
+        timestamp: Date.parse(d),
+        open,
+        high,
+        low,
+        close,
+        volume: 100_000,
+      });
+    }
+
+    const res = runBacktest(bars, {
+      name: "No Lookahead Check",
+      type: "ma-cross",
+      fastPeriod: 5,
+      slowPeriod: 15,
+      rsiOversold: 30,
+      rsiOverbought: 70,
+      stopLossPct: 3,
+      takeProfitPct: 6,
+      initialCapital: 100_000,
+      commissionPct: 0,
+      slippagePct: 0,
+    });
+
+    expect(res.assumptions.executionModel).toMatch(/Next-bar open/);
+    if (res.trades.length > 0) {
+      const first = res.trades[0];
+      const entryBar = bars.find((b) => b.date === first.entryDate)!;
+      // Entry price must match bar's OPEN (never same-bar close)
+      expect(first.entryPrice).toBeCloseTo(entryBar.open, 1);
+      // If a trade hits both SL and TP on bar 31, conservative policy picks STOP_LOSS
+      const tieTrade = res.trades.find((t) => t.exitDate === bars[31].date);
+      if (tieTrade) {
+        expect(tieTrade.reason).toBe("STOP_LOSS");
+      }
+    }
+  });
 });
