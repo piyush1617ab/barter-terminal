@@ -218,7 +218,7 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <Navbar />
 
-      <main className="flex-1 mx-auto max-w-7xl w-full px-4 lg:px-6 py-8">
+      <div className="flex-1 mx-auto max-w-7xl w-full px-4 lg:px-6 py-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-border">
           <div>
@@ -675,7 +675,7 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
 
                 {/* Parameter Sweep & Walk-Forward Optimization */}
                 <div className="grid gap-6 lg:grid-cols-2">
-                  <div className="rounded-2xl border border-border bg-card p-6 shadow-card">
+                  <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-card min-w-0">
                     <div className="flex items-center justify-between mb-3">
                       <div>
                         <h3 className="font-bold text-sm">Strategy Parameter Sweep (Top Combos)</h3>
@@ -724,8 +724,8 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-border bg-card p-6 shadow-card">
-                    <div className="flex items-center justify-between mb-3">
+                  <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-card min-w-0">
+                    <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
                       <div>
                         <h3 className="font-bold text-sm">Walk-Forward Out-of-Sample Validation</h3>
                         <p className="text-xs text-muted-foreground">Rolling In-Sample optimization → unseen OOS evaluation.</p>
@@ -790,7 +790,7 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
             )}
           </div>
         </div>
-      </main>
+      </div>
 
       <Footer />
     </div>

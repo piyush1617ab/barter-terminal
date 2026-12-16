@@ -357,7 +357,7 @@ export default function AdvancedPlatform() {
                   <div className="rounded-xl bg-background/50 border border-border p-3">
                     <span className="text-xs text-muted-foreground">Historical Return (Ann.)</span>
                     <div className="text-xl font-bold text-sky-400 mt-0.5">
-                      +{optResult.minVolatilityPortfolio.expectedReturnPct}%
+                      {formatSignedPct(optResult.minVolatilityPortfolio.expectedReturnPct)}
                     </div>
                   </div>
                   <div className="rounded-xl bg-background/50 border border-border p-3">
