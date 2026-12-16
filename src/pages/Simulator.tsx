@@ -21,7 +21,7 @@ interface SimYearPoint {
   adverseNominal: number;
 }
 
-function simulateScenarios(
+export function simulateScenarios(
   lumpSum: number,
   monthlySip: number,
   years: number,
@@ -47,10 +47,14 @@ function simulateScenarios(
     invested += annualContribution;
 
     // Monthly compounding with start-of-month SIP contribution (annuity due)
+    // Adverse Y1 uses effective monthly rate (1 + r)^(1/12) - 1 so a -18% Year-1 shock
+    // with zero SIP produces exactly 0.82 * initial capital.
+    const advY1MonthlyRate = Math.pow(Math.max(0.01, 1 + rAdvYear1), 1 / 12) - 1;
+    const advRecMonthlyRate = Math.pow(Math.max(0.01, 1 + rAdvRecovery), 1 / 12) - 1;
     for (let m = 0; m < 12; m++) {
       valBase = (valBase + monthlySip) * (1 + rBase / 12);
       valCons = (valCons + monthlySip) * (1 + rCons / 12);
-      const mRate = y === 1 ? rAdvYear1 / 12 : rAdvRecovery / 12;
+      const mRate = y === 1 ? advY1MonthlyRate : advRecMonthlyRate;
       valAdv = (valAdv + monthlySip) * (1 + mRate);
     }
 
@@ -65,6 +69,22 @@ function simulateScenarios(
     });
   }
   return rows;
+}
+
+export function computeRequiredMonthlySip(
+  goalCorpus: number,
+  lumpSum: number,
+  years: number,
+  annualReturnPct: number
+): number {
+  const r = annualReturnPct / 100 / 12;
+  const n = years * 12;
+  const lumpFv = lumpSum * Math.pow(1 + r, n);
+  const remaining = Math.max(0, goalCorpus - lumpFv);
+  if (remaining === 0) return 0;
+  if (r <= 0) return Math.round(remaining / n);
+  const factor = ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
+  return Math.round(remaining / factor);
 }
 
 export default function Simulator() {
@@ -91,17 +111,10 @@ export default function Simulator() {
     [lumpSum, monthlySip, years, annualReturnPct, inflationPct, adverseDrawdownPct, adverseRecoveryPct]
   );
 
-  // Goal-based required monthly SIP calculation
-  const requiredMonthlySip = useMemo(() => {
-    const r = annualReturnPct / 100 / 12;
-    const n = years * 12;
-    const lumpFv = lumpSum * Math.pow(1 + r, n);
-    const remaining = Math.max(0, goalCorpus - lumpFv);
-    if (remaining === 0) return 0;
-    if (r <= 0) return Math.round(remaining / n);
-    const factor = ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
-    return Math.round(remaining / factor);
-  }, [goalCorpus, lumpSum, years, annualReturnPct]);
+  const requiredMonthlySip = useMemo(
+    () => computeRequiredMonthlySip(goalCorpus, lumpSum, years, annualReturnPct),
+    [goalCorpus, lumpSum, years, annualReturnPct]
+  );
 
   const finalPoint = series[series.length - 1];
 

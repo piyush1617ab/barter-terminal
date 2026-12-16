@@ -10,27 +10,45 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppShell } from "@/components/AppShell";
 import { Loader2 } from "lucide-react";
 
-const Index = lazy(() => import("./pages/Index"));
-const Login = lazy(() => import("./pages/Login"));
-const Signup = lazy(() => import("./pages/Signup"));
-const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const StockDetail = lazy(() => import("./pages/StockDetail"));
-const Health = lazy(() => import("./pages/Health"));
-const Learn = lazy(() => import("./pages/Learn"));
-const Sectors = lazy(() => import("./pages/Sectors"));
-const Compare = lazy(() => import("./pages/Compare"));
-const Portfolio = lazy(() => import("./pages/Portfolio"));
-const Watchlist = lazy(() => import("./pages/Watchlist"));
-const Profile = lazy(() => import("./pages/Profile"));
-const NewsTerminal = lazy(() => import("./pages/NewsTerminal"));
-const Technicals = lazy(() => import("./pages/Technicals"));
-const QuantLab = lazy(() => import("./pages/QuantLab"));
-const AdvancedPlatform = lazy(() => import("./pages/AdvancedPlatform"));
-const Simulator = lazy(() => import("./pages/Simulator"));
-const Landing = lazy(() => import("./pages/Landing"));
-const InfoPages = lazy(() => import("./pages/InfoPages"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+function lazyWithRetry<T extends { default: React.ComponentType<unknown> }>(
+  importer: () => Promise<T>
+) {
+  return lazy(async () => {
+    try {
+      const mod = await importer();
+      sessionStorage.removeItem("barter_chunk_reloaded");
+      return mod;
+    } catch (err) {
+      if (!sessionStorage.getItem("barter_chunk_reloaded")) {
+        sessionStorage.setItem("barter_chunk_reloaded", "1");
+        window.location.reload();
+      }
+      throw err;
+    }
+  });
+}
+
+const Index = lazyWithRetry(() => import("./pages/Index"));
+const Login = lazyWithRetry(() => import("./pages/Login"));
+const Signup = lazyWithRetry(() => import("./pages/Signup"));
+const ForgotPassword = lazyWithRetry(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"));
+const StockDetail = lazyWithRetry(() => import("./pages/StockDetail"));
+const Health = lazyWithRetry(() => import("./pages/Health"));
+const Learn = lazyWithRetry(() => import("./pages/Learn"));
+const Sectors = lazyWithRetry(() => import("./pages/Sectors"));
+const Compare = lazyWithRetry(() => import("./pages/Compare"));
+const Portfolio = lazyWithRetry(() => import("./pages/Portfolio"));
+const Watchlist = lazyWithRetry(() => import("./pages/Watchlist"));
+const Profile = lazyWithRetry(() => import("./pages/Profile"));
+const NewsTerminal = lazyWithRetry(() => import("./pages/NewsTerminal"));
+const Technicals = lazyWithRetry(() => import("./pages/Technicals"));
+const QuantLab = lazyWithRetry(() => import("./pages/QuantLab"));
+const AdvancedPlatform = lazyWithRetry(() => import("./pages/AdvancedPlatform"));
+const Simulator = lazyWithRetry(() => import("./pages/Simulator"));
+const Landing = lazyWithRetry(() => import("./pages/Landing"));
+const InfoPages = lazyWithRetry(() => import("./pages/InfoPages"));
+const NotFound = lazyWithRetry(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient({
   defaultOptions: {

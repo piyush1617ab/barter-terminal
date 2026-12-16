@@ -197,6 +197,16 @@ export const stocksApi = {
     callStocks({ action: "news", symbol, exchange }) as Promise<{ items: NewsItem[] }>,
 };
 
+export function currencySymbol(currency = "INR"): string {
+  return currency === "USD" ? "$" : "₹";
+}
+
+export function formatSignedPct(value: number | null | undefined, decimals = 2): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+  return `${sign}${Math.abs(value).toFixed(decimals)}%`;
+}
+
 export function formatCurrency(value: number | null | undefined, currency = "INR"): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   if (currency === "INR") {

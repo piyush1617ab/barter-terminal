@@ -96,7 +96,7 @@ export interface PortfolioXRayResult {
   topHoldingWeightPct: number;
   top3WeightPct: number;
   hhi: number;
-  diversificationLabel: "Diversified" | "Moderately Concentrated" | "Concentrated";
+  diversificationLabel: "Insufficient Data" | "Single-Stock" | "Diversified" | "Moderately Concentrated" | "Concentrated";
   sectors: SectorAllocation[];
   breakdown: HoldingBreakdown[];
   stressScenarios: StressScenario[];
@@ -156,11 +156,22 @@ export function analyzePortfolioXRay(holdings: PortfolioHolding[]): PortfolioXRa
     .toFixed(2);
 
   // Herfindahl-Hirschman Index (0 - 10,000)
-  const hhi = Math.round(
-    breakdown.reduce((acc, b) => acc + Math.pow(b.weightPct / 100, 2), 0) * 10000
-  );
-  const diversificationLabel =
-    hhi < 1500 ? "Diversified" : hhi <= 2500 ? "Moderately Concentrated" : "Concentrated";
+  const hhi =
+    breakdown.length === 0 || totalCurrent <= 0
+      ? 0
+      : Math.round(
+          breakdown.reduce((acc, b) => acc + Math.pow(b.weightPct / 100, 2), 0) * 10000
+        );
+  const diversificationLabel: PortfolioXRayResult["diversificationLabel"] =
+    breakdown.length === 0 || totalCurrent <= 0
+      ? "Insufficient Data"
+      : breakdown.length === 1
+        ? "Single-Stock"
+        : hhi < 1500
+          ? "Diversified"
+          : hhi <= 2500
+            ? "Moderately Concentrated"
+            : "Concentrated";
 
   const stressScenarios: StressScenario[] = [
     { label: "Mild Pullback (-10%)", shockPct: -10 },

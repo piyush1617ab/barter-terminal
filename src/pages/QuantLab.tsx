@@ -1,9 +1,10 @@
 import { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { useStock, useStockHistory } from "@/hooks/useStock";
+import { useStockHistory } from "@/hooks/useStock";
 import { SearchBar } from "@/components/SearchBar";
+import { GLOBAL_STOCKS } from "@/data/catalog";
+import { currencySymbol, formatCurrency, formatSignedPct } from "@/services/stocks";
 import {
   runBacktest,
   runParameterSweep,
@@ -44,11 +45,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
+const GLOBAL_SYMBOL_SET = new Set(GLOBAL_STOCKS.map((s) => s.symbol.toUpperCase()));
+
 export default function QuantLab() {
   const [selectedTicker, setSelectedTicker] = useState<string>("RELIANCE");
+  const [selectedExchange, setSelectedExchange] = useState<string>("NSE");
   const [tickerInput, setTickerInput] = useState<string>("");
   const [showPythonCode, setShowPythonCode] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+
+  const currency =
+    selectedExchange === "NASDAQ" ||
+    selectedExchange === "NYSE" ||
+    GLOBAL_SYMBOL_SET.has(selectedTicker.toUpperCase())
+      ? "USD"
+      : "INR";
+  const curSym = currencySymbol(currency);
 
   // Strategy Params state
   const [strategyType, setStrategyType] = useState<
@@ -62,10 +74,10 @@ export default function QuantLab() {
   const [takeProfitPct, setTakeProfitPct] = useState<number>(7);
   const [initialCapital, setInitialCapital] = useState<number>(100000);
 
-  // Fetch 2y or 5y history for robust backtesting
+  // Fetch 5y history for robust backtesting
   const { data: hist, isLoading: histLoading } = useStockHistory(
     selectedTicker,
-    "NSE",
+    selectedExchange,
     "5y"
   );
 
@@ -224,7 +236,10 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
             {["RELIANCE", "TCS", "HDFCBANK", "INFY", "AAPL", "NVDA"].map((sym) => (
               <button
                 key={sym}
-                onClick={() => setSelectedTicker(sym)}
+                onClick={() => {
+                  setSelectedTicker(sym);
+                  setSelectedExchange(GLOBAL_SYMBOL_SET.has(sym) ? "NASDAQ" : "NSE");
+                }}
                 className={`text-xs px-2.5 py-1 rounded-lg font-mono font-medium border transition ${
                   selectedTicker === sym
                     ? "bg-purple-600 text-white border-purple-500"
@@ -240,8 +255,8 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
         {/* Workspace Grid */}
         <div className="grid gap-8 lg:grid-cols-12 mt-8">
           {/* Left Column: Strategy Parameter Builder (4 cols) */}
-          <div className="lg:col-span-4 space-y-6">
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-card space-y-5">
+          <div className="lg:col-span-4 min-w-0 space-y-6">
+            <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-card space-y-5">
               <h3 className="font-bold text-sm uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                 <Code className="h-4 w-4 text-purple-400" />
                 Strategy Configuration
@@ -250,12 +265,15 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
               {/* Ticker Search */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-muted-foreground">
-                  Target Asset: <span className="font-mono text-foreground">{selectedTicker}</span>
+                  Target Asset: <span className="font-mono text-foreground">{selectedTicker} ({selectedExchange})</span>
                 </label>
                 <SearchBar
                   size="compact"
                   placeholder="Search NSE/BSE/US ticker..."
-                  onSelect={(r) => setSelectedTicker(r.symbol)}
+                  onSelect={(r) => {
+                    setSelectedTicker(r.symbol);
+                    setSelectedExchange(r.exchange);
+                  }}
                 />
               </div>
 
@@ -364,7 +382,7 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
                 </div>
 
                 <div>
-                  <label className="text-xs text-muted-foreground">Starting Capital (₹ / $):</label>
+                  <label className="text-xs text-muted-foreground">Starting Capital ({curSym}):</label>
                   <Input
                     type="number"
                     value={initialCapital}
@@ -373,11 +391,6 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
                     step={10000}
                   />
                 </div>
-              </div>
-
-              <div className="rounded-xl bg-purple-500/10 border border-purple-500/20 p-3 text-xs text-purple-300">
-                💡 <strong>Quant Tip:</strong> Notice how disciplined stop-losses cut tail risk,
-                dramatically improving your Sortino and Sharpe ratios.
               </div>
             </div>
 
@@ -424,7 +437,7 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
           </div>
 
           {/* Right Column: Performance Analytics Dashboard (8 cols) */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-8 min-w-0 space-y-6">
             {histLoading ? (
               <div className="rounded-2xl border border-border bg-card p-12 text-center text-muted-foreground">
                 Simulating historical execution on {selectedTicker}...
@@ -541,8 +554,7 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
                         Equity Growth: Strategy vs Benchmark
                       </h3>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Historical equity curve compounded over time starting from ₹
-                        {initialCapital.toLocaleString("en-IN")}.
+                        Historical equity curve compounded over time starting from {formatCurrency(initialCapital, currency)}.
                       </p>
                     </div>
                   </div>
@@ -559,7 +571,7 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
                           domain={["auto", "auto"]}
                           stroke="#64748b"
                           tick={{ fontSize: 11 }}
-                          tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`}
+                          tickFormatter={(v) => `${curSym}${(v / 1000).toFixed(0)}k`}
                         />
                         <RechartsTooltip
                           contentStyle={{
@@ -568,7 +580,7 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
                             borderRadius: "12px",
                             fontSize: "12px",
                           }}
-                          formatter={(v: number | string) => [`₹${Number(v).toLocaleString("en-IN")}`]}
+                          formatter={(v: number | string) => [formatCurrency(Number(v), currency)]}
                         />
                         <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
                         <Line
@@ -627,19 +639,17 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
                               <tr key={t.id} className="hover:bg-accent/40">
                                 <td className="p-2.5 font-mono text-muted-foreground">{t.id}</td>
                                 <td className="p-2.5 font-mono">{t.entryDate}</td>
-                                <td className="p-2.5 font-mono">₹{t.entryPrice.toFixed(2)}</td>
+                                <td className="p-2.5 font-mono">{curSym}{t.entryPrice.toFixed(2)}</td>
                                 <td className="p-2.5 font-mono">{t.exitDate || "Active"}</td>
                                 <td className="p-2.5 font-mono">
-                                  {t.exitPrice ? `₹${t.exitPrice.toFixed(2)}` : "—"}
+                                  {t.exitPrice ? `${curSym}${t.exitPrice.toFixed(2)}` : "—"}
                                 </td>
                                 <td
                                   className={`p-2.5 font-mono font-bold ${
                                     isWin ? "text-emerald-400" : "text-rose-400"
                                   }`}
                                 >
-                                  {t.returnPct !== undefined
-                                    ? `${isWin ? "+" : ""}${t.returnPct.toFixed(2)}%`
-                                    : "—"}
+                                  {formatSignedPct(t.returnPct)}
                                 </td>
                                 <td className="p-2.5">
                                   <span

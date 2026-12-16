@@ -13,8 +13,9 @@ import {
   runWalkForwardOptimization,
 } from "@/services/backtester";
 import { optimizePortfolio, alignPriceSeries } from "@/services/portfolioOptimizer";
-import { searchLocalCatalog, resolveDirectTickerOptions, formatCurrency, formatLargeNumber } from "@/services/stocks";
+import { searchLocalCatalog, resolveDirectTickerOptions, formatCurrency, formatLargeNumber, formatSignedPct, currencySymbol } from "@/services/stocks";
 import { analyzePortfolioXRay, parseValidatedPortfolioCsv, SAMPLE_PORTFOLIO_HOLDINGS } from "@/services/portfolioXray";
+import { simulateScenarios, computeRequiredMonthlySip } from "@/pages/Simulator";
 import { computeFallbackTGTForecast } from "@/services/tgtInference";
 import { checkRateLimit } from "@/server/scaleUtils";
 
@@ -357,5 +358,48 @@ describe("Parameter Sweep, Walk-Forward, NSE/BSE Search & TGT Inference", () => 
     expect(hal.some((r) => r.symbol === "HAL")).toBe(true);
     expect(dixon.some((r) => r.symbol === "DIXON")).toBe(true);
     expect(trent.some((r) => r.symbol === "TRENT")).toBe(true);
+  });
+
+  it("formats signed percentages and multi-currency symbols without +- bugs", () => {
+    expect(formatSignedPct(-13.33)).toBe("-13.33%");
+    expect(formatSignedPct(12.3)).toBe("+12.30%");
+    expect(formatSignedPct(0)).toBe("0.00%");
+    expect(formatSignedPct(null)).toBe("—");
+    expect(currencySymbol("USD")).toBe("$");
+    expect(currencySymbol("INR")).toBe("₹");
+  });
+
+  it("preserves default simulator corpus and computes exact effective -18% Year-1 shock", () => {
+    const defaultSeries = simulateScenarios(100_000, 15_000, 10, 12, 6, 18, 8);
+    const last = defaultSeries[defaultSeries.length - 1];
+    expect(last.invested).toBe(1_900_000);
+    expect(last.baseNominal).toBe(3_815_125);
+    expect(last.baseReal).toBe(2_130_346);
+    expect(computeRequiredMonthlySip(5_000_000, 100_000, 10, 12)).toBe(20_100);
+
+    const shockOnly = simulateScenarios(100_000, 0, 1, 12, 6, 18, 8);
+    expect(shockOnly[0].adverseNominal).toBe(82_000);
+  });
+
+  it("reports Insufficient Data for empty portfolio and Single-Stock for 1 holding", () => {
+    const empty = analyzePortfolioXRay([]);
+    expect(empty.diversificationLabel).toBe("Insufficient Data");
+    expect(empty.hhi).toBe(0);
+
+    const single = analyzePortfolioXRay([
+      {
+        id: "1",
+        user_id: "u",
+        symbol: "TCS",
+        name: "TCS",
+        exchange: "NSE",
+        quantity: 10,
+        avg_price: 3000,
+        current_price: 3500,
+        purchased_at: "2024-01-01T00:00:00Z",
+      },
+    ]);
+    expect(single.diversificationLabel).toBe("Single-Stock");
+    expect(single.hhi).toBe(10000);
   });
 });

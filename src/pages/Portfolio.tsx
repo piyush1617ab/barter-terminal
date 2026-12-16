@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Trash2, Pencil, Upload, Download, FlaskConical, X, AlertTriangle } from "lucide-react";
 import { SearchBar } from "@/components/SearchBar";
 import { StockAvatar } from "@/components/StockAvatar";
@@ -18,19 +18,22 @@ import { toast } from "sonner";
 
 export default function Portfolio() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const forceSample = searchParams.get("sample") === "1";
   const { holdings: savedHoldings, isLoading, add, update, remove } = usePortfolio();
   const { holdings: liveSampleHoldings } = useSamplePortfolio();
 
   const [sampleOverrides, setSampleOverrides] = useState<PortfolioHolding[] | null>(null);
-  const [useSampleMode, setUseSampleMode] = useState(!user);
+  const [useSampleMode, setUseSampleMode] = useState(forceSample || !user);
   const [showAdd, setShowAdd] = useState(false);
   const [showCsv, setShowCsv] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"holdings" | "xray">("holdings");
 
   useEffect(() => {
-    setUseSampleMode(!user);
-  }, [user]);
+    if (forceSample) setUseSampleMode(true);
+    else if (!user) setUseSampleMode(true);
+  }, [user, forceSample]);
 
   const sampleHoldings = sampleOverrides ?? liveSampleHoldings;
   const setSampleHoldings = (updater: (prev: PortfolioHolding[]) => PortfolioHolding[]) => {

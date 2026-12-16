@@ -289,7 +289,7 @@ export default function Technicals() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-border bg-card p-4">
                   <div className="text-xs text-muted-foreground">Price & Return</div>
-                  <div className="text-2xl font-bold mt-1">₹{quote.price.toFixed(2)}</div>
+                  <div className="text-2xl font-bold mt-1">{quote.currency === "USD" ? "$" : "₹"}{quote.price.toFixed(2)}</div>
                   <div
                     className={`text-xs font-semibold inline-flex items-center gap-1 mt-1 ${
                       quote.changePercent >= 0 ? "text-emerald-400" : "text-rose-400"
@@ -310,8 +310,8 @@ export default function Technicals() {
 
                 <div className="rounded-xl border border-border bg-card p-4">
                   <div className="text-xs text-muted-foreground">Moving Averages</div>
-                  <div className="text-sm font-semibold mt-1">50 EMA: ₹{quote.movingAvg50}</div>
-                  <div className="text-xs text-muted-foreground mt-1">200 SMA: ₹{quote.movingAvg200}</div>
+                  <div className="text-sm font-semibold mt-1">50 EMA: {quote.currency === "USD" ? "$" : "₹"}{quote.movingAvg50}</div>
+                  <div className="text-xs text-muted-foreground mt-1">200 SMA: {quote.currency === "USD" ? "$" : "₹"}{quote.movingAvg200}</div>
                 </div>
 
                 <div className="rounded-xl border border-border bg-card p-4">
@@ -350,7 +350,7 @@ export default function Technicals() {
                         domain={["auto", "auto"]}
                         stroke="#64748b"
                         tick={{ fontSize: 11 }}
-                        tickFormatter={(v) => `₹${v}`}
+                        tickFormatter={(v) => `${quote?.currency === "USD" ? "$" : "₹"}${v}`}
                       />
                       <RechartsTooltip
                         contentStyle={{
@@ -698,7 +698,7 @@ export default function Technicals() {
                               {s.name}
                             </div>
                           </td>
-                          <td className="p-3 font-mono font-semibold">₹{s.price.toFixed(2)}</td>
+                          <td className="p-3 font-mono font-semibold">{s.currency === "USD" ? "$" : "₹"}{s.price.toFixed(2)}</td>
                           <td className={`p-3 font-mono font-semibold ${pos ? "text-emerald-400" : "text-rose-400"}`}>
                             {pos ? "+" : ""}
                             {s.changePercent.toFixed(2)}%

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { SearchBar } from "@/components/SearchBar";
-import { stocksApi, type StockHistory } from "@/services/stocks";
+import { currencySymbol, formatSignedPct, stocksApi, type StockHistory } from "@/services/stocks";
 import {
   alignPriceSeries,
   optimizePortfolio,
@@ -297,8 +297,7 @@ export default function AdvancedPlatform() {
                   <div className="rounded-xl bg-background/50 border border-border p-3">
                     <span className="text-xs text-muted-foreground">Historical Return (Ann.)</span>
                     <div className="text-xl font-bold text-emerald-400 mt-0.5">
-                      {optResult.maxSharpePortfolio.expectedReturnPct >= 0 ? "+" : ""}
-                      {optResult.maxSharpePortfolio.expectedReturnPct}%
+                      {formatSignedPct(optResult.maxSharpePortfolio.expectedReturnPct)}
                     </div>
                   </div>
                   <div className="rounded-xl bg-background/50 border border-border p-3">
@@ -558,12 +557,12 @@ export default function AdvancedPlatform() {
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div className="rounded-lg border border-border bg-background/70 p-3">
                         <div className="text-[10px] text-muted-foreground uppercase">Last Close</div>
-                        <div className="text-base font-bold font-mono">₹{tgtForecast.last_close}</div>
+                        <div className="text-base font-bold font-mono">{currencySymbol(tgtTicker.exchange === "NASDAQ" || tgtTicker.exchange === "NYSE" ? "USD" : "INR")}{tgtForecast.last_close}</div>
                       </div>
                       <div className="rounded-lg border border-border bg-background/70 p-3">
                         <div className="text-[10px] text-muted-foreground uppercase">5D Expected Return</div>
                         <div className={`text-base font-bold font-mono ${tgtForecast.expected_return_pct >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-                          {tgtForecast.expected_return_pct >= 0 ? "+" : ""}{tgtForecast.expected_return_pct}%
+                          {formatSignedPct(tgtForecast.expected_return_pct)}
                         </div>
                       </div>
                       <div className="rounded-lg border border-border bg-background/70 p-3">
@@ -581,7 +580,7 @@ export default function AdvancedPlatform() {
                       {tgtForecast.forecast_prices.map((p, idx) => (
                         <div key={idx} className="rounded-lg border border-border bg-card p-2 text-center">
                           <div className="text-[10px] text-muted-foreground font-mono">Day +{idx + 1}</div>
-                          <div className="text-xs font-bold font-mono mt-0.5">₹{p}</div>
+                          <div className="text-xs font-bold font-mono mt-0.5">{currencySymbol(tgtTicker.exchange === "NASDAQ" || tgtTicker.exchange === "NYSE" ? "USD" : "INR")}{p}</div>
                         </div>
                       ))}
                     </div>

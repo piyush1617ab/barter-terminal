@@ -145,7 +145,7 @@ export default function Landing() {
                   Explore Markets <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
-                  to="/portfolio"
+                  to="/portfolio?sample=1"
                   className="text-sm font-medium text-muted-foreground hover:text-foreground transition"
                 >
                   Try Sample Portfolio →
