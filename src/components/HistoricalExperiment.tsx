@@ -15,8 +15,8 @@ const EXPERIMENT_CHOICES = [
 ];
 
 const PERIOD_CHOICES = [
+  { key: "6mo", label: "6 Months" },
   { key: "1y", label: "1 Year" },
-  { key: "3y", label: "3 Years" },
   { key: "5y", label: "5 Years" },
 ];
 
@@ -99,7 +99,7 @@ function computeExperimentMetrics(
 export function HistoricalExperiment() {
   const [amount, setAmount] = useState(10_000);
   const [selected, setSelected] = useState(EXPERIMENT_CHOICES[1]);
-  const [period, setPeriod] = useState("3y");
+  const [period, setPeriod] = useState("1y");
 
   const { data: stockHist, isLoading: stockLoading } = useStockHistory(
     selected.symbol,
