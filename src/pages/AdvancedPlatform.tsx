@@ -3,6 +3,7 @@ import { useQueries } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { NextActions } from "@/components/NextActions";
 import { SearchBar } from "@/components/SearchBar";
 import { currencySymbol, formatSignedPct, stocksApi, type StockHistory } from "@/services/stocks";
 import {
@@ -191,6 +192,9 @@ export default function AdvancedPlatform() {
             </h1>
             <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
               Markowitz mean-variance efficient frontier approximation, asset correlation matrix, and risk-return allocation across NSE equities.
+            </p>
+            <p className="text-[11px] text-muted-foreground mt-1.5 max-w-2xl">
+              In plain English: this tool uses 1 year of real aligned daily returns to estimate how combining stocks changes portfolio volatility. Concentrated weights can occur when one asset dominated recent historical Sharpe ratios.
             </p>
           </div>
         </div>
@@ -680,6 +684,28 @@ export default function AdvancedPlatform() {
             </div>
           </TabsContent>
         </Tabs>
+
+        <div className="mt-8">
+          <NextActions
+            items={[
+              {
+                label: "Compare with Portfolio X-Ray",
+                description: "Inspect sector exposure, HHI concentration, and stress scenarios on your holdings.",
+                to: "/portfolio",
+              },
+              {
+                label: "Backtest individual rules",
+                description: "Evaluate entry/exit strategies with next-bar open execution.",
+                to: "/quant",
+              },
+              {
+                label: "Learn correlation & Sharpe",
+                description: "Review plain-English definitions and historical risk-return trade-offs.",
+                to: "/learn",
+              },
+            ]}
+          />
+        </div>
       </div>
       <Footer />
     </div>

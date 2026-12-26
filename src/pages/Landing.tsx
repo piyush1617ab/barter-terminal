@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Sun, Moon, Menu, X } from "lucide-react";
 import { BarterLogo } from "@/components/BarterLogo";
+import { ExperienceModeToggle } from "@/components/ExperienceModeToggle";
 import { SearchBar } from "@/components/SearchBar";
 import { StockAvatar } from "@/components/StockAvatar";
 import { FeedbackDialog } from "@/components/FeedbackDialog";
@@ -37,18 +38,20 @@ export default function Landing() {
           <div className="flex items-center gap-7">
             <BarterLogo to="/" />
             <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-muted-foreground">
-              <Link to="/explore" className="hover:text-foreground transition">Markets</Link>
+              <Link to="/home" className="hover:text-foreground transition">Home</Link>
+              <Link to="/explore" className="hover:text-foreground transition">Discover</Link>
               <Link to="/portfolio" className="hover:text-foreground transition">Portfolio</Link>
-              <Link to="/explore" className="hover:text-foreground transition">Research</Link>
-              <Link to="/plan" className="hover:text-foreground transition">Calculators</Link>
+              <Link to="/plan" className="hover:text-foreground transition">Plan</Link>
               <Link to="/learn" className="hover:text-foreground transition">Learn</Link>
+              <Link to="/quant" className="hover:text-foreground transition">Research Lab</Link>
             </nav>
           </div>
 
-          <div className="hidden md:flex items-center gap-3 flex-1 justify-end max-w-md">
-            <div className="w-56 lg:w-64">
+          <div className="hidden md:flex items-center gap-3 flex-1 justify-end max-w-lg">
+            <div className="w-52 lg:w-60">
               <SearchBar size="compact" placeholder="Search NSE, BSE, US stocks…" />
             </div>
+            <ExperienceModeToggle compact />
             <button
               onClick={toggleTheme}
               className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -93,12 +96,16 @@ export default function Landing() {
         {mobileMenu && (
           <div className="md:hidden border-t border-border bg-background px-5 py-4 space-y-3 text-sm">
             <SearchBar size="compact" placeholder="Search NSE, BSE, US stocks…" />
+            <div className="pt-1">
+              <ExperienceModeToggle compact />
+            </div>
             <div className="flex flex-col gap-2.5 pt-1">
-              <Link to="/explore" className="font-medium">Markets</Link>
+              <Link to="/home" className="font-medium">Home</Link>
+              <Link to="/explore" className="font-medium">Discover</Link>
               <Link to="/portfolio" className="font-medium">Portfolio</Link>
-              <Link to="/stock/RELIANCE?ex=NSE" className="font-medium">Research</Link>
-              <Link to="/plan" className="font-medium">Calculators</Link>
+              <Link to="/plan" className="font-medium">Plan</Link>
               <Link to="/learn" className="font-medium">Learn</Link>
+              <Link to="/quant" className="font-medium">Research Lab</Link>
             </div>
             <div className="flex items-center gap-2 border-t border-border pt-3">
               <Link
@@ -131,10 +138,10 @@ export default function Landing() {
           <div className="grid gap-12 lg:grid-cols-12 items-center">
             <div className="lg:col-span-6 space-y-6">
               <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-tight leading-[1.06] text-foreground">
-                Understand what you own.
+                Understand investing. Make informed decisions.
               </h1>
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
-                Independent Indian market research, portfolio risk intelligence, and financial goal planning: built with clarity and zero brokerage bias.
+                Research companies, understand risk and explore how your investments could grow over time.
               </p>
 
               <div className="flex flex-wrap items-center gap-5 pt-2">
@@ -142,7 +149,7 @@ export default function Landing() {
                   to="/explore"
                   className="inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 transition"
                 >
-                  Explore Markets <ArrowRight className="h-4 w-4" />
+                  Discover Markets <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   to="/portfolio?sample=1"
@@ -150,6 +157,14 @@ export default function Landing() {
                 >
                   Try Sample Portfolio →
                 </Link>
+                {user && (
+                  <Link
+                    to="/home"
+                    className="text-sm font-medium text-muted-foreground hover:text-foreground transition"
+                  >
+                    Resume Dashboard →
+                  </Link>
+                )}
               </div>
 
               {/* Compact Benchmark Strip */}
@@ -227,6 +242,66 @@ export default function Landing() {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Goal-based Starting Point */}
+        <section className="border-t border-border bg-secondary/20">
+          <div className="mx-auto max-w-[1240px] px-5 lg:px-8 py-12 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight">What would you like to do today?</h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Start with your goal. Switch between Guided and Advanced modes anytime without losing your place.
+                </p>
+              </div>
+              <ExperienceModeToggle compact />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {[
+                {
+                  title: "I'm new to investing",
+                  desc: "Learn the basics and experiment with a ₹10,000 historical example.",
+                  to: "/learn",
+                },
+                {
+                  title: "I want to research a company",
+                  desc: "Check business fundamentals, valuation, risks, and price history.",
+                  to: "/explore",
+                },
+                {
+                  title: "I want to understand my portfolio",
+                  desc: "See sector concentration, risks, and stress tests on sample or personal holdings.",
+                  to: "/portfolio?sample=1",
+                },
+                {
+                  title: "I want to plan my financial future",
+                  desc: "Model monthly SIPs, target goals, inflation, and market downturns.",
+                  to: "/plan",
+                },
+                {
+                  title: "I want advanced research tools",
+                  desc: "Run strategy backtests, walk-forward validation, and Markowitz optimization.",
+                  to: "/quant",
+                },
+              ].map((goal) => (
+                <Link
+                  key={goal.to + goal.title}
+                  to={goal.to}
+                  className="group rounded-md border border-border bg-card p-4 flex flex-col justify-between gap-3 hover:border-foreground/40 transition"
+                >
+                  <div className="space-y-1.5">
+                    <div className="text-sm font-semibold text-foreground group-hover:underline">
+                      {goal.title}
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{goal.desc}</p>
+                  </div>
+                  <div className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
+                    Start <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </Link>
+              ))}
             </div>
           </div>
         </section>

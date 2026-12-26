@@ -14,7 +14,9 @@ import {
 } from "@/services/backtester";
 import { optimizePortfolio, alignPriceSeries } from "@/services/portfolioOptimizer";
 import { searchLocalCatalog, resolveDirectTickerOptions, formatCurrency, formatLargeNumber, formatSignedPct, currencySymbol } from "@/services/stocks";
-import { analyzePortfolioXRay, parseValidatedPortfolioCsv, SAMPLE_PORTFOLIO_HOLDINGS } from "@/services/portfolioXray";
+import { analyzePortfolioXRay, buildPortfolioNarrative, parseValidatedPortfolioCsv, SAMPLE_PORTFOLIO_HOLDINGS } from "@/services/portfolioXray";
+import { GLOSSARY_LIBRARY } from "@/data/glossary";
+import { EXPERIENCE_MODE_STORAGE_KEY, getStoredExperienceMode, setStoredExperienceMode } from "@/contexts/ExperienceModeContext";
 import { simulateScenarios, computeRequiredMonthlySip } from "@/pages/Simulator";
 import { computeFallbackTGTForecast } from "@/services/tgtInference";
 import { checkRateLimit } from "@/server/scaleUtils";
@@ -451,6 +453,84 @@ describe("Parameter Sweep, Walk-Forward, NSE/BSE Search & TGT Inference", () => 
       if (tieTrade) {
         expect(tieTrade.reason).toBe("STOP_LOSS");
       }
+    }
+  });
+
+  it("provides complete structured explanations for all core financial metrics", () => {
+    const required = [
+      "P/E",
+      "P/B",
+      "EPS",
+      "ROE",
+      "ROCE",
+      "Market Cap",
+      "Debt-to-Equity",
+      "Revenue Growth",
+      "Profit Margins",
+      "Dividend Yield",
+      "CAGR",
+      "Volatility",
+      "Beta",
+      "Sharpe Ratio",
+      "Sortino Ratio",
+      "Max Drawdown",
+      "RSI",
+      "MACD",
+      "Moving Averages",
+      "HHI",
+      "Correlation",
+      "Covariance",
+      "Alpha",
+      "Portfolio Weights",
+    ];
+    for (const term of required) {
+      const entry = GLOSSARY_LIBRARY[term];
+      expect(entry, `Missing glossary entry for ${term}`).toBeDefined();
+      expect(entry.summary.length).toBeGreaterThan(10);
+      expect(entry.formula.length).toBeGreaterThan(2);
+      expect(entry.whyItMatters.length).toBeGreaterThan(10);
+      expect(entry.limitations.length).toBeGreaterThan(10);
+      expect(entry.nextStep.length).toBeGreaterThan(10);
+    }
+  });
+
+  it("generates accurate plain-English portfolio narratives for empty and sample portfolios", () => {
+    const emptyXray = analyzePortfolioXRay([]);
+    const emptyNarrative = buildPortfolioNarrative(emptyXray);
+    expect(emptyNarrative[0]).toContain("haven't added any investments yet");
+
+    const sample = SAMPLE_PORTFOLIO_HOLDINGS.map((h, i) => ({
+      ...h,
+      id: `s-${i}`,
+      user_id: "test",
+    }));
+    const sampleXray = analyzePortfolioXRay(sample);
+    const sampleNarrative = buildPortfolioNarrative(sampleXray);
+    expect(sampleNarrative.some((line) => line.includes("6 companies"))).toBe(true);
+    expect(sampleNarrative.some((line) => line.includes("of every ₹100 invested"))).toBe(true);
+  });
+
+  it("defaults ExperienceMode to guided and persists mode switches safely", () => {
+    expect(getStoredExperienceMode()).toBe("guided");
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, v);
+        },
+      },
+    };
+    try {
+      expect(getStoredExperienceMode()).toBe("guided");
+      setStoredExperienceMode("advanced");
+      expect(store.get(EXPERIENCE_MODE_STORAGE_KEY)).toBe("advanced");
+      expect(getStoredExperienceMode()).toBe("advanced");
+      setStoredExperienceMode("guided");
+      expect(getStoredExperienceMode()).toBe("guided");
+    } finally {
+      (globalThis as { window?: unknown }).window = prevWindow;
     }
   });
 });

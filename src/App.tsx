@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { ExperienceModeProvider } from "@/contexts/ExperienceModeContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppShell } from "@/components/AppShell";
 import { Loader2 } from "lucide-react";
@@ -140,11 +141,13 @@ const App = () => (
     <BrowserRouter>
       <AuthProvider>
         <ThemeProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Sonner position="bottom-right" />
-            <AppRoutes />
-          </TooltipProvider>
+          <ExperienceModeProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Sonner position="bottom-right" />
+              <AppRoutes />
+            </TooltipProvider>
+          </ExperienceModeProvider>
         </ThemeProvider>
       </AuthProvider>
     </BrowserRouter>

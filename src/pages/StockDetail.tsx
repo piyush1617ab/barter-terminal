@@ -7,6 +7,8 @@ import { StockAvatar } from "@/components/StockAvatar";
 import { WatchlistButton } from "@/components/WatchlistButton";
 import { PriceAlertButton } from "@/components/PriceAlertButton";
 import { GlossaryTooltip } from "@/components/GlossaryTooltip";
+import { NextActions } from "@/components/NextActions";
+import { useExperienceMode } from "@/contexts/ExperienceModeContext";
 import { useStock, useStockHistory, useStockNews } from "@/hooks/useStock";
 import { formatCurrency, formatLargeNumber, formatVolume } from "@/services/stocks";
 
@@ -27,6 +29,7 @@ export default function StockDetail() {
   const exchange = params.get("ex") || "NSE";
   const [period, setPeriod] = useState("1y");
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
+  const { isGuided, setMode } = useExperienceMode();
 
   const { data: q, isLoading: qLoading, error } = useStock(symbol, exchange);
   const { data: hist, isLoading: histLoading } = useStockHistory(symbol, exchange, period);
@@ -167,6 +170,127 @@ export default function StockDetail() {
       {/* Tab Content */}
       {activeTab === "overview" && (
         <div className="space-y-4">
+          {isGuided && q && (
+            <div className="rounded-md border border-border bg-card p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                <div>
+                  <h2 className="text-sm font-semibold">Guided Company Breakdown</h2>
+                  <p className="text-xs text-muted-foreground">
+                    Organized around the core questions long-term investors ask. Tap any underlined metric to learn what it means.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMode("advanced")}
+                  className="rounded border border-border bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-accent"
+                >
+                  Switch to Advanced Mode
+                </button>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-1.5">
+                  <h3 className="text-xs font-semibold text-foreground">A. What does this company do?</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {q.businessSummary
+                      ? q.businessSummary
+                      : `${q.name} (${q.symbol}) trades on ${q.exchange}${q.sector ? ` in the ${q.sector} sector` : ""}${q.industry ? ` (${q.industry})` : ""}. Detailed business summary is unavailable from the current market feed.`}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="text-xs font-semibold text-foreground">B &amp; C. Growth &amp; financial health</h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Stat label="Total Revenue (TTM)" value={formatLargeNumber(q.revenue, q.currency)} />
+                    <Stat
+                      label={<GlossaryTooltip term="Profit Margins">Profit Margin</GlossaryTooltip>}
+                      value={q.profitMargin != null && Number.isFinite(q.profitMargin) ? `${q.profitMargin.toFixed(2)}%` : "—"}
+                    />
+                    <Stat
+                      label={<GlossaryTooltip term="ROE" />}
+                      value={q.roe != null && Number.isFinite(q.roe) ? `${q.roe.toFixed(2)}%` : "—"}
+                    />
+                    <Stat
+                      label={<GlossaryTooltip term="Debt-to-Equity" />}
+                      value={q.debtToEquity != null && Number.isFinite(q.debtToEquity) ? `${q.debtToEquity.toFixed(2)}%` : "—"}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="text-xs font-semibold text-foreground">D. How is the company valued?</h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Stat
+                      label={<GlossaryTooltip term="P/E Ratio" />}
+                      value={q.pe != null && Number.isFinite(q.pe) ? q.pe.toFixed(2) : "—"}
+                    />
+                    <Stat
+                      label={<GlossaryTooltip term="P/B" />}
+                      value={q.pb != null && Number.isFinite(q.pb) ? q.pb.toFixed(2) : "—"}
+                    />
+                    <Stat
+                      label={<GlossaryTooltip term="Market Cap" />}
+                      value={formatLargeNumber(q.marketCap, q.currency)}
+                    />
+                    <Stat
+                      label={<GlossaryTooltip term="Dividend Yield" />}
+                      value={q.dividendYield != null && Number.isFinite(q.dividendYield) ? `${q.dividendYield.toFixed(2)}%` : "—"}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <h3 className="text-xs font-semibold text-foreground">E. What risks should I understand?</h3>
+                  <ul className="space-y-1 text-xs text-muted-foreground list-disc pl-4">
+                    <li>
+                      52-week position: trading at {range52Pos.toFixed(0)}% of its annual range ({formatCurrency(q.week52Low, q.currency)} to {formatCurrency(q.week52High, q.currency)}).
+                    </li>
+                    {q.debtToEquity != null && Number.isFinite(q.debtToEquity) && (
+                      <li>
+                        Reported Debt-to-Equity is {q.debtToEquity.toFixed(1)}%
+                        {q.debtToEquity > 100 ? " (elevated leverage compared with equity)." : " (moderate or low leverage)."}
+                      </li>
+                    )}
+                    <li>
+                      Unavailable metrics display honestly as — rather than estimated figures; compare peers before deciding.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {news && news.items.length > 0 && (
+                <div className="border-t border-border pt-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-semibold text-foreground">F. What has happened recently?</h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("news")}
+                      className="text-[11px] font-medium text-foreground hover:underline"
+                    >
+                      View all {news.items.length} headlines →
+                    </button>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {news.items.slice(0, 3).map((n, idx) => (
+                      <a
+                        key={idx}
+                        href={n.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded border border-border bg-background/60 p-2.5 text-xs hover:bg-accent/50 transition space-y-1"
+                      >
+                        <div className="font-medium line-clamp-2">{n.title}</div>
+                        <div className="font-mono text-[10px] text-muted-foreground">
+                          {n.source} · {n.time}
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="rounded-md border border-border bg-card p-5">
             <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
               <h2 className="text-sm font-semibold">Price History ({period.toUpperCase()})</h2>
@@ -389,6 +513,28 @@ export default function StockDetail() {
             </table>
           )}
         </div>
+      )}
+
+      {q && (
+        <NextActions
+          items={[
+            {
+              label: `Compare ${q.symbol} with peers`,
+              description: "View side-by-side price performance and valuation metrics.",
+              to: "/compare",
+            },
+            {
+              label: "Inspect Technical Workbench",
+              description: "Overlay RSI, MACD, and moving averages on daily bars.",
+              to: `/technicals?ticker=${q.symbol}`,
+            },
+            {
+              label: "Backtest a historical rule",
+              description: "Test how systematic rules performed with realistic costs.",
+              to: `/quant?ticker=${q.symbol}`,
+            },
+          ]}
+        />
       )}
     </div>
   );

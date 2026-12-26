@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { HistoricalExperiment } from "@/components/HistoricalExperiment";
+import { NextActions } from "@/components/NextActions";
 import { BookOpen, ChevronRight, Calculator, Search, GraduationCap } from "lucide-react";
 
 interface Lesson {
@@ -466,8 +468,11 @@ export default function Learn() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 lg:px-6 py-10">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center mb-6">
+      <section className="mx-auto max-w-6xl px-4 lg:px-6 py-10 space-y-10">
+        <HistoricalExperiment />
+
+        <div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center mb-6">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input
@@ -511,6 +516,7 @@ export default function Learn() {
             </button>
           ))}
         </div>
+        </div>
 
         <div className="mt-12">
           <div className="flex items-center gap-2 mb-5">
@@ -523,6 +529,26 @@ export default function Learn() {
             <PERatioCalculator />
           </div>
         </div>
+
+        <NextActions
+          items={[
+            {
+              label: "Discover Indian equities",
+              description: "Screen NSE/BSE stocks by sector, price change, and 52-week range.",
+              to: "/explore",
+            },
+            {
+              label: "Explore Sample Portfolio",
+              description: "See how diversification and sector concentration work on a 6-stock basket.",
+              to: "/portfolio?sample=1",
+            },
+            {
+              label: "Plan with SIP & Inflation",
+              description: "Model monthly contributions and real purchasing power in Plan.",
+              to: "/plan",
+            },
+          ]}
+        />
       </section>
 
       {active && (

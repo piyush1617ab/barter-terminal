@@ -306,3 +306,42 @@ export function parseValidatedPortfolioCsv(csvText: string): CsvParseResult {
 
   return { validRows, errors };
 }
+
+export function buildPortfolioNarrative(xray: PortfolioXRayResult): string[] {
+  if (xray.holdingsCount === 0 || xray.totalCurrent <= 0) {
+    return [
+      "You haven't added any investments yet. Add a holding, import a CSV, or explore the sample portfolio to see how Barter analyzes concentration and risk.",
+    ];
+  }
+
+  const lines: string[] = [];
+  const sectorCount = xray.sectors.length;
+  lines.push(
+    `Your portfolio contains ${xray.holdingsCount} ${xray.holdingsCount === 1 ? "company" : "companies"} across ${sectorCount} ${sectorCount === 1 ? "sector" : "sectors"}.`
+  );
+
+  const topSector = xray.sectors[0];
+  if (topSector) {
+    const perHundred = Math.round(topSector.weightPct);
+    lines.push(
+      `Approximately ₹${perHundred} of every ₹100 invested is in ${topSector.sector} (${topSector.weightPct.toFixed(1)}%).`
+    );
+  }
+
+  if (xray.holdingsCount === 1 && xray.topHoldingSymbol) {
+    lines.push(
+      `100% of your capital is in ${xray.topHoldingSymbol}, meaning company-specific news directly drives your entire portfolio.`
+    );
+  } else if (xray.top3WeightPct > 60) {
+    lines.push(
+      `Your top 3 holdings account for ${xray.top3WeightPct.toFixed(1)}% of total value, so their performance strongly drives your returns.`
+    );
+  } else {
+    lines.push(
+      `Your top 3 holdings make up ${xray.top3WeightPct.toFixed(1)}% of total value (HHI ${xray.hhi}, ${xray.diversificationLabel}).`
+    );
+  }
+
+  return lines;
+}
+

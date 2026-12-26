@@ -1,15 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Trash2, Pencil, Upload, Download, FlaskConical, X, AlertTriangle } from "lucide-react";
 import { SearchBar } from "@/components/SearchBar";
 import { StockAvatar } from "@/components/StockAvatar";
+import { GlossaryTooltip } from "@/components/GlossaryTooltip";
+import { NextActions } from "@/components/NextActions";
 import { useAuth } from "@/contexts/AuthContext";
+import { useExperienceMode } from "@/contexts/ExperienceModeContext";
 import { usePortfolio, type PortfolioHolding } from "@/hooks/usePortfolio";
 import { useSamplePortfolio } from "@/hooks/useSamplePortfolio";
 import { useStocks } from "@/hooks/useStock";
 import { formatCurrency, type SearchResult } from "@/services/stocks";
 import {
   analyzePortfolioXRay,
+  buildPortfolioNarrative,
   parseValidatedPortfolioCsv,
   SAMPLE_PORTFOLIO_HOLDINGS,
   type CsvParseResult,
@@ -18,6 +22,7 @@ import { toast } from "sonner";
 
 export default function Portfolio() {
   const { user } = useAuth();
+  const { isGuided } = useExperienceMode();
   const [searchParams] = useSearchParams();
   const forceSample = searchParams.get("sample") === "1";
   const { holdings: savedHoldings, isLoading, add, update, remove } = usePortfolio();
@@ -179,11 +184,25 @@ export default function Portfolio() {
           tone={xray.totalPnl >= 0 ? "up" : "down"}
         />
         <MetricCell
-          label="Diversification (HHI)"
+          label={<GlossaryTooltip term="HHI">Diversification (HHI)</GlossaryTooltip>}
           value={`${xray.hhi}`}
           sub={`${xray.diversificationLabel} · ${xray.holdingsCount} holdings`}
         />
       </div>
+
+      {/* Plain-English Summary */}
+      {holdings.length > 0 && (isGuided || activeTab === "xray") && (
+        <div className="rounded-md border border-border bg-card px-4 py-3 space-y-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Plain-English Portfolio Summary
+          </div>
+          <div className="space-y-1 text-xs text-foreground">
+            {buildPortfolioNarrative(xray).map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Tabs: Holdings vs Portfolio X-Ray */}
       <div className="flex items-center justify-between border-b border-border">
@@ -224,9 +243,9 @@ export default function Portfolio() {
         </div>
       ) : holdings.length === 0 ? (
         <div className="rounded-md border border-dashed border-border bg-card p-10 text-center space-y-3">
-          <h3 className="text-sm font-semibold">No holdings in this portfolio yet</h3>
+          <h3 className="text-sm font-semibold">You haven&apos;t added any investments yet.</h3>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            Add holdings manually, import a CSV file, or load a sample 6-stock Indian equity portfolio to inspect Portfolio X-Ray.
+            Add holdings manually, import a broker CSV file, explore the sample 6-stock Indian equity portfolio, or browse Discover to research companies first.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <button
@@ -236,11 +255,23 @@ export default function Portfolio() {
               Add Holding
             </button>
             <button
-              onClick={handleLoadSampleIntoAccount}
+              onClick={() => setShowCsv(true)}
               className="rounded border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
             >
-              Load Sample Portfolio
+              Import CSV
             </button>
+            <button
+              onClick={() => setUseSampleMode(true)}
+              className="rounded border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
+            >
+              Explore Sample Portfolio
+            </button>
+            <Link
+              to="/explore"
+              className="rounded border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
+            >
+              Browse Discover
+            </Link>
           </div>
         </div>
       ) : activeTab === "holdings" ? (
@@ -394,6 +425,26 @@ export default function Portfolio() {
         </div>
       )}
 
+      <NextActions
+        items={[
+          {
+            label: "Model future contributions",
+            description: "See how monthly SIPs and inflation affect your long-term goal in Plan.",
+            to: "/plan",
+          },
+          {
+            label: "Run Markowitz optimization",
+            description: "Compute empirical covariance, min-volatility, and max-Sharpe weights.",
+            to: "/advanced",
+          },
+          {
+            label: "Learn diversification & HHI",
+            description: "Experiment with a ₹10,000 historical example and read beginner guides.",
+            to: "/learn",
+          },
+        ]}
+      />
+
       {showAdd && (
         <HoldingDialog
           editing={editingId ? holdings.find((h) => h.id === editingId) : undefined}
@@ -436,7 +487,7 @@ function MetricCell({
   sub,
   tone,
 }: {
-  label: string;
+  label: ReactNode;
   value: string;
   sub?: string;
   tone?: "up" | "down";

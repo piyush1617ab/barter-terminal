@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { NextActions } from "@/components/NextActions";
 import { useStock, useStockHistory, useStocks } from "@/hooks/useStock";
 import { SearchBar } from "@/components/SearchBar";
 import {
@@ -176,6 +177,9 @@ export default function Technicals() {
             <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
               Real-time multi-indicator overlays, automated candlestick and chart pattern
               detection, and dynamic multi-factor technical screening.
+            </p>
+            <p className="text-xs text-muted-foreground mt-1.5 max-w-2xl">
+              In plain English: indicators like RSI and moving averages summarize past price momentum and trend direction—they help frame context, not predict the future.
             </p>
           </div>
 
@@ -760,6 +764,28 @@ export default function Technicals() {
             </div>
           </TabsContent>
         </Tabs>
+
+        <div className="mt-8">
+          <NextActions
+            items={[
+              {
+                label: `Research ${selectedTicker} fundamentals`,
+                description: "Check revenue, margins, P/E, and business summary before acting on chart signals.",
+                to: `/stock/${selectedTicker}?ex=NSE`,
+              },
+              {
+                label: "Backtest rules in Quant Lab",
+                description: "Test whether EMA or RSI rules held up historically after costs.",
+                to: `/quant?ticker=${selectedTicker}`,
+              },
+              {
+                label: "Compare side-by-side",
+                description: "Evaluate multiple stocks together on valuation and momentum.",
+                to: "/compare",
+              },
+            ]}
+          />
+        </div>
       </main>
 
       <Footer />

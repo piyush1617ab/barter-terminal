@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { NextActions } from "@/components/NextActions";
 import { Skeleton } from "@/components/Skeleton";
 import { StockAvatar } from "@/components/StockAvatar";
 import { useStocks } from "@/hooks/useStock";
@@ -211,6 +212,28 @@ export default function Compare() {
             )}
           </>
         )}
+
+        <div className="mt-8">
+          <NextActions
+            items={[
+              {
+                label: "Optimize combined weights",
+                description: "Check correlation and efficient frontier weights for multiple stocks.",
+                to: "/advanced",
+              },
+              {
+                label: "Analyze in Portfolio X-Ray",
+                description: "See how adding these stocks affects your sector exposure.",
+                to: "/portfolio",
+              },
+              {
+                label: "Discover more stocks",
+                description: "Browse Indian market movers and sector leaders.",
+                to: "/explore",
+              },
+            ]}
+          />
+        </div>
       </section>
 
       <Footer />

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import {
   AreaChart,
   Area,
@@ -11,6 +12,9 @@ import {
   Legend,
 } from "recharts";
 import { formatCurrency } from "@/services/stocks";
+import { useExperienceMode } from "@/contexts/ExperienceModeContext";
+import { GlossaryTooltip } from "@/components/GlossaryTooltip";
+import { NextActions } from "@/components/NextActions";
 
 interface SimYearPoint {
   year: number;
@@ -88,6 +92,9 @@ export function computeRequiredMonthlySip(
 }
 
 export default function Simulator() {
+  const { isGuided } = useExperienceMode();
+  const [showAdvancedInputs, setShowAdvancedInputs] = useState(false);
+
   const [lumpSum, setLumpSum] = useState(100_000);
   const [monthlySip, setMonthlySip] = useState(15_000);
   const [years, setYears] = useState(10);
@@ -96,6 +103,8 @@ export default function Simulator() {
   const [adverseDrawdownPct, setAdverseDrawdownPct] = useState(18);
   const [adverseRecoveryPct, setAdverseRecoveryPct] = useState(8);
   const [goalCorpus, setGoalCorpus] = useState(5_000_000);
+
+  const showExtendedControls = !isGuided || showAdvancedInputs;
 
   const series = useMemo(
     () =>
@@ -140,7 +149,35 @@ export default function Simulator() {
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Controls */}
         <div className="lg:col-span-4 rounded-md border border-border bg-card p-5 space-y-4">
-          <h2 className="text-sm font-semibold">Scenario Assumptions</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Scenario Assumptions</h2>
+            <span className="text-[11px] text-muted-foreground">
+              {isGuided ? "Guided" : "All inputs"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+            {[
+              { label: "SIP Wealth", lump: 100_000, sip: 15_000, yrs: 10, ret: 12 },
+              { label: "Long Horizon", lump: 100_000, sip: 10_000, yrs: 20, ret: 12 },
+              { label: "Lump Sum Only", lump: 500_000, sip: 0, yrs: 10, ret: 11 },
+              { label: "Conservative", lump: 100_000, sip: 15_000, yrs: 10, ret: 8 },
+            ].map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  setLumpSum(preset.lump);
+                  setMonthlySip(preset.sip);
+                  setYears(preset.yrs);
+                  setAnnualReturnPct(preset.ret);
+                }}
+                className="rounded border border-border bg-background px-2 py-1.5 text-left font-medium hover:bg-accent transition"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
 
           <SliderInput
             label="Initial Lump Sum"
@@ -178,51 +215,67 @@ export default function Simulator() {
             display={`${annualReturnPct.toFixed(1)}% p.a.`}
             onChange={setAnnualReturnPct}
           />
-          <SliderInput
-            label="Assumed Annual Inflation"
-            value={inflationPct}
-            min={2}
-            max={10}
-            step={0.5}
-            display={`${inflationPct.toFixed(1)}% p.a.`}
-            onChange={setInflationPct}
-          />
-          <SliderInput
-            label="Year-1 Adverse Drawdown"
-            value={adverseDrawdownPct}
-            min={5}
-            max={45}
-            step={1}
-            display={`-${adverseDrawdownPct}% in Y1`}
-            onChange={setAdverseDrawdownPct}
-          />
-          <SliderInput
-            label="Post-Drawdown Recovery Rate"
-            value={adverseRecoveryPct}
-            min={2}
-            max={18}
-            step={0.5}
-            display={`${adverseRecoveryPct.toFixed(1)}% p.a.`}
-            onChange={setAdverseRecoveryPct}
-          />
 
-          <div className="border-t border-border pt-3 space-y-2">
-            <SliderInput
-              label="Target Goal Corpus"
-              value={goalCorpus}
-              min={500_000}
-              max={50_000_000}
-              step={100_000}
-              display={formatCurrency(goalCorpus)}
-              onChange={setGoalCorpus}
-            />
-            <div className="flex items-center justify-between rounded border border-border bg-secondary/40 px-3 py-2 text-xs">
-              <span className="text-muted-foreground">Required Monthly SIP:</span>
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatCurrency(requiredMonthlySip)} / mo
-              </span>
+          {isGuided && (
+            <button
+              type="button"
+              onClick={() => setShowAdvancedInputs((v) => !v)}
+              className="flex w-full items-center justify-between rounded border border-border bg-background px-3 py-2 text-xs font-medium hover:bg-accent transition"
+            >
+              <span>Inflation, Stress Test &amp; Goal Inputs</span>
+              {showAdvancedInputs ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
+          )}
+
+          {showExtendedControls && (
+            <div className="space-y-4">
+              <SliderInput
+                label="Assumed Annual Inflation"
+                value={inflationPct}
+                min={2}
+                max={10}
+                step={0.5}
+                display={`${inflationPct.toFixed(1)}% p.a.`}
+                onChange={setInflationPct}
+              />
+              <SliderInput
+                label="Year-1 Adverse Drawdown"
+                value={adverseDrawdownPct}
+                min={5}
+                max={45}
+                step={1}
+                display={`-${adverseDrawdownPct}% in Y1`}
+                onChange={setAdverseDrawdownPct}
+              />
+              <SliderInput
+                label="Post-Drawdown Recovery Rate"
+                value={adverseRecoveryPct}
+                min={2}
+                max={18}
+                step={0.5}
+                display={`${adverseRecoveryPct.toFixed(1)}% p.a.`}
+                onChange={setAdverseRecoveryPct}
+              />
+
+              <div className="border-t border-border pt-3 space-y-2">
+                <SliderInput
+                  label="Target Goal Corpus"
+                  value={goalCorpus}
+                  min={500_000}
+                  max={50_000_000}
+                  step={100_000}
+                  display={formatCurrency(goalCorpus)}
+                  onChange={setGoalCorpus}
+                />
+                <div className="flex items-center justify-between rounded border border-border bg-secondary/40 px-3 py-2 text-xs">
+                  <span className="text-muted-foreground">Required Monthly SIP:</span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {formatCurrency(requiredMonthlySip)} / mo
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="rounded border border-border bg-background/60 p-3 text-[11px] text-muted-foreground leading-relaxed space-y-1">
             <div><strong className="text-foreground">Methodology:</strong> Monthly compounding at <code className="font-mono">r / 12</code> with start-of-month SIP contributions (annuity due).</div>
@@ -234,16 +287,32 @@ export default function Simulator() {
         {/* Outputs */}
         <div className="lg:col-span-8 space-y-4">
           {finalPoint && (
-            <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
-              <SummaryCell label="Total Invested" value={formatCurrency(finalPoint.invested)} />
-              <SummaryCell label={`Base (${annualReturnPct}%)`} value={formatCurrency(finalPoint.baseNominal)} highlight="up" />
-              <SummaryCell label="Inflation-Adjusted" value={formatCurrency(finalPoint.baseReal)} sub={`At ${inflationPct}% inflation`} />
-              <SummaryCell
-                label={`Adverse Y1 (-${adverseDrawdownPct}%)`}
-                value={formatCurrency(finalPoint.adverseNominal)}
-                sub={`Recovers @ ${adverseRecoveryPct.toFixed(1)}% p.a.`}
-                highlight="warn"
-              />
+            <div className="space-y-3">
+              <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
+                <SummaryCell label="Total Invested" value={formatCurrency(finalPoint.invested)} />
+                <SummaryCell label={`Base (${annualReturnPct}%)`} value={formatCurrency(finalPoint.baseNominal)} highlight="up" />
+                <SummaryCell label="Inflation-Adjusted" value={formatCurrency(finalPoint.baseReal)} sub={`At ${inflationPct}% inflation`} />
+                <SummaryCell
+                  label={`Adverse Y1 (-${adverseDrawdownPct}%)`}
+                  value={formatCurrency(finalPoint.adverseNominal)}
+                  sub={`Recovers @ ${adverseRecoveryPct.toFixed(1)}% p.a.`}
+                  highlight="warn"
+                />
+              </div>
+              <div className="rounded-md border border-border bg-card px-4 py-2.5 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <GlossaryTooltip term="SIP">Contributions</GlossaryTooltip>:{" "}
+                  <strong className="text-foreground tabular-nums">{formatCurrency(finalPoint.invested)}</strong>{" "}
+                  · Estimated market growth:{" "}
+                  <strong className="text-foreground tabular-nums">
+                    {formatCurrency(Math.max(0, finalPoint.baseNominal - finalPoint.invested))}
+                  </strong>
+                </span>
+                <span>
+                  Real purchasing power today:{" "}
+                  <strong className="text-foreground tabular-nums">{formatCurrency(finalPoint.baseReal)}</strong>
+                </span>
+              </div>
             </div>
           )}
 
@@ -288,6 +357,26 @@ export default function Simulator() {
           </div>
         </div>
       </div>
+
+      <NextActions
+        items={[
+          {
+            label: "Inspect Portfolio X-Ray",
+            description: "Check how your actual holdings are distributed across sectors and risks.",
+            to: "/portfolio",
+          },
+          {
+            label: "Try ₹10,000 historical experiment",
+            description: "See how a real Indian stock or Nifty 50 behaved over 1Y–5Y.",
+            to: "/learn",
+          },
+          {
+            label: "Backtest rules in Research Lab",
+            description: "Test systematic entry/exit rules with transaction costs and slippage.",
+            to: "/quant",
+          },
+        ]}
+      />
     </div>
   );
 }

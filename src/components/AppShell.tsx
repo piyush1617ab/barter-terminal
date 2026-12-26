@@ -29,6 +29,7 @@ import { BRAND, getIndianMarketSession } from "@/config/brand";
 import { SearchBar } from "@/components/SearchBar";
 import { CommandPalette } from "@/components/CommandPalette";
 import { BarterLogo } from "@/components/BarterLogo";
+import { ExperienceModeToggle } from "@/components/ExperienceModeToggle";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAlerts } from "@/hooks/useAlerts";
@@ -50,7 +51,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: "MENU",
     items: [
       { label: "Home", to: "/home", icon: LayoutDashboard },
-      { label: "Explore", to: "/explore", icon: Compass },
+      { label: "Discover", to: "/explore", icon: Compass },
       { label: "Portfolio", to: "/portfolio", icon: Briefcase },
       { label: "Plan", to: "/plan", icon: Calculator },
       { label: "Learn", to: "/learn", icon: BookOpen },
@@ -72,7 +73,7 @@ const NAV_GROUPS: NavGroup[] = [
 
 const MOBILE_NAV = [
   { label: "Home", to: "/home", icon: LayoutDashboard },
-  { label: "Explore", to: "/explore", icon: Compass },
+  { label: "Discover", to: "/explore", icon: Compass },
   { label: "Portfolio", to: "/portfolio", icon: Briefcase },
   { label: "Plan", to: "/plan", icon: Calculator },
   { label: "Learn", to: "/learn", icon: BookOpen },
@@ -163,7 +164,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Bottom account link */}
-      <div className="border-t border-sidebar-border px-2.5 pt-3">
+      <div className="border-t border-sidebar-border px-2.5 pt-3 space-y-2">
+        {(!collapsed || isMobile) && (
+          <div className="px-1 sm:hidden">
+            <ExperienceModeToggle compact />
+          </div>
+        )}
         <Link
           to={user ? "/profile" : "/login"}
           onClick={() => isMobile && setMobileOpen(false)}
@@ -228,6 +234,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden sm:block">
+              <ExperienceModeToggle compact />
+            </div>
             {/* Market Session Status */}
             <div
               className="hidden sm:flex items-center gap-1.5 rounded border border-border bg-card px-2.5 py-1 text-[11px] font-mono"

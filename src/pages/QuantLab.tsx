@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { NextActions } from "@/components/NextActions";
 import { useStockHistory } from "@/hooks/useStock";
 import { SearchBar } from "@/components/SearchBar";
 import { GLOBAL_STOCKS } from "@/data/catalog";
@@ -228,6 +229,9 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
             </h1>
             <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
               Evaluate algorithmic rules on historical daily bars with transaction costs, slippage, parameter sweeps, and walk-forward validation.
+            </p>
+            <p className="text-[11px] text-muted-foreground mt-1.5 max-w-2xl">
+              In plain English: backtesting checks how a rule would have performed in the past by generating signals at day&apos;s close and filling trades at the next trading day&apos;s open. Historical results never guarantee future profits.
             </p>
           </div>
 
@@ -792,6 +796,28 @@ print(f"Annualized Sharpe Ratio: {sharpe:.2f}")
               </>
             )}
           </div>
+        </div>
+
+        <div className="mt-8">
+          <NextActions
+            items={[
+              {
+                label: `Inspect ${selectedTicker} fundamentals`,
+                description: "Pair backtest signals with valuation, margins, and balance-sheet health.",
+                to: `/stock/${selectedTicker}?ex=${selectedExchange}`,
+              },
+              {
+                label: "Optimize multi-asset weights",
+                description: "Combine uncorrelated stocks using Markowitz mean-variance analysis.",
+                to: "/advanced",
+              },
+              {
+                label: "Compare with Technical Workbench",
+                description: "Inspect EMA, RSI, and Bollinger Bands directly on the price chart.",
+                to: `/technicals?ticker=${selectedTicker}`,
+              },
+            ]}
+          />
         </div>
       </div>
 
