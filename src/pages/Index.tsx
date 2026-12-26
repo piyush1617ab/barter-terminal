@@ -15,11 +15,13 @@ import { useWatchlist } from "@/hooks/useWatchlist";
 import { usePortfolio } from "@/hooks/usePortfolio";
 import { useSamplePortfolio } from "@/hooks/useSamplePortfolio";
 import { useAuth } from "@/contexts/AuthContext";
+import { useExperienceMode } from "@/contexts/ExperienceModeContext";
 import { POPULAR_INDIAN, ALL_INDIAN } from "@/data/catalog";
 import { stocksApi, formatVolume, formatCurrency, type NewsItem } from "@/services/stocks";
 import { analyzePortfolioXRay } from "@/services/portfolioXray";
 import { getIndianMarketSession } from "@/config/brand";
 import { Skeleton } from "@/components/Skeleton";
+import { GlossaryTooltip } from "@/components/GlossaryTooltip";
 import { toast } from "sonner";
 
 const INDEX_SYMBOLS = [
@@ -36,6 +38,7 @@ export default function Index() {
   const [refreshing, setRefreshing] = useState(false);
 
   const { user } = useAuth();
+  const { isGuided, isAdvanced, setMode } = useExperienceMode();
   const { items: watchlistItems } = useWatchlist();
   const { holdings: savedHoldings } = usePortfolio();
   const { xray: sampleXray } = useSamplePortfolio();
@@ -149,7 +152,9 @@ export default function Index() {
       {/* Top Status Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight">Market Overview</h1>
+          <h1 className="text-lg font-semibold tracking-tight">
+            {isGuided ? "Daily Market & Portfolio Overview" : "Market Overview"}
+          </h1>
           <p className="text-xs text-muted-foreground">
             {session.label} · {session.detail}
           </p>
@@ -157,7 +162,7 @@ export default function Index() {
 
         <div className="flex items-center gap-2 text-xs">
           <span className="rounded border border-border bg-card px-2 py-1 font-mono text-[11px] text-muted-foreground">
-            Market Feed ({isStale ? "Cached" : "Delayed/EOD"})
+            {isGuided ? "Guided View" : "Advanced View"} · {isStale ? "Cached" : "Delayed/EOD"}
           </span>
           <button
             type="button"
@@ -171,6 +176,32 @@ export default function Index() {
           </button>
         </div>
       </div>
+
+      {/* Guided Mode Plain-English Orientation */}
+      {isGuided && (
+        <div className="rounded-md border border-border bg-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="space-y-0.5 max-w-2xl">
+            <div className="font-semibold text-foreground">
+              Guided Mode is active — essential market &amp; portfolio context first
+            </div>
+            <p className="text-muted-foreground">
+              Technical columns (RSI, regime signals) and quant shortcuts are tucked away so you can focus on market direction, your holdings, and company research.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link to="/learn" className="rounded border border-border bg-background px-2.5 py-1 font-medium hover:bg-accent">
+              Try ₹10,000 Experiment
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMode("advanced")}
+              className="rounded border border-border bg-background px-2.5 py-1 font-medium hover:bg-accent"
+            >
+              Switch to Advanced
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Factual Daily Market Briefing */}
       {!indicesLoading && indexQuotes.length > 0 && (
@@ -219,7 +250,8 @@ export default function Index() {
               {portfolioXray.isSample ? "Sample Portfolio Summary" : "Your Portfolio Summary"}
             </span>
             <span className="text-[11px] text-muted-foreground">
-              · {portfolioXray.holdingsCount} holdings · HHI {portfolioXray.hhi} ({portfolioXray.diversificationLabel})
+              · {portfolioXray.holdingsCount} holdings ·{" "}
+              <GlossaryTooltip term="HHI">HHI</GlossaryTooltip> {portfolioXray.hhi} ({portfolioXray.diversificationLabel})
             </span>
           </div>
           <div className="flex flex-wrap items-baseline gap-4 text-sm tabular-nums pt-0.5">
@@ -393,20 +425,37 @@ export default function Index() {
             </div>
           </div>
 
-          <div className="border-t border-border pt-3 flex flex-wrap gap-2">
-            <Link
-              to="/quant"
-              className="flex-1 rounded border border-border bg-background px-2.5 py-1.5 text-center text-xs font-medium hover:bg-accent"
-            >
-              Quant Lab
-            </Link>
-            <Link
-              to="/advanced"
-              className="flex-1 rounded border border-border bg-background px-2.5 py-1.5 text-center text-xs font-medium hover:bg-accent"
-            >
-              Portfolio Opt
-            </Link>
-          </div>
+          {isAdvanced ? (
+            <div className="border-t border-border pt-3 flex flex-wrap gap-2">
+              <Link
+                to="/quant"
+                className="flex-1 rounded border border-border bg-background px-2.5 py-1.5 text-center text-xs font-medium hover:bg-accent"
+              >
+                Quant Lab
+              </Link>
+              <Link
+                to="/advanced"
+                className="flex-1 rounded border border-border bg-background px-2.5 py-1.5 text-center text-xs font-medium hover:bg-accent"
+              >
+                Portfolio Opt
+              </Link>
+            </div>
+          ) : (
+            <div className="border-t border-border pt-3 flex flex-wrap gap-2">
+              <Link
+                to="/explore"
+                className="flex-1 rounded border border-border bg-background px-2.5 py-1.5 text-center text-xs font-medium hover:bg-accent"
+              >
+                Discover Stocks
+              </Link>
+              <Link
+                to="/plan"
+                className="flex-1 rounded border border-border bg-background px-2.5 py-1.5 text-center text-xs font-medium hover:bg-accent"
+              >
+                Plan Goals
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 
@@ -434,9 +483,13 @@ export default function Index() {
                     <th className="px-4 py-2 font-medium">Ticker</th>
                     <th className="px-3 py-2 font-medium text-right">Price</th>
                     <th className="px-3 py-2 font-medium text-right">1D Change</th>
-                    <th className="px-3 py-2 font-medium text-right">RSI (14)</th>
+                    {isAdvanced && (
+                      <th className="px-3 py-2 font-medium text-right">
+                        <GlossaryTooltip term="RSI">RSI (14)</GlossaryTooltip>
+                      </th>
+                    )}
                     <th className="px-3 py-2 font-medium text-right">Volume</th>
-                    <th className="px-4 py-2 font-medium text-right">Signal</th>
+                    <th className="px-4 py-2 font-medium text-right">{isAdvanced ? "Signal" : "Research"}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/70">
@@ -468,16 +521,27 @@ export default function Index() {
                           {pos ? "+" : ""}
                           {q.changePercent.toFixed(2)}%
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-muted-foreground">
-                          {q.rsi}
-                        </td>
+                        {isAdvanced && (
+                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-muted-foreground">
+                            {q.rsi}
+                          </td>
+                        )}
                         <td className="px-3 py-2.5 text-right font-mono tabular-nums text-muted-foreground">
                           {formatVolume(q.volume)}
                         </td>
                         <td className="px-4 py-2.5 text-right">
-                          <span className="rounded border border-border px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-                            {q.trend}
-                          </span>
+                          {isAdvanced ? (
+                            <span className="rounded border border-border px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                              {q.trend}
+                            </span>
+                          ) : (
+                            <Link
+                              to={`/stock/${q.symbol}?ex=${q.exchange}`}
+                              className="text-[11px] font-medium text-foreground hover:underline"
+                            >
+                              Inspect →
+                            </Link>
+                          )}
                         </td>
                       </tr>
                     );

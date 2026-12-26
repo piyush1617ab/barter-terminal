@@ -31,6 +31,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { BarterLogo } from "@/components/BarterLogo";
 import { ExperienceModeToggle } from "@/components/ExperienceModeToggle";
 import { useAuth } from "@/contexts/AuthContext";
+import { useExperienceMode } from "@/contexts/ExperienceModeContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAlerts } from "@/hooks/useAlerts";
 import {
@@ -83,6 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const { isGuided } = useExperienceMode();
   const { theme, toggle: toggleTheme } = useTheme();
   const { alerts } = useAlerts();
 
@@ -134,7 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div key={group.title}>
               {(!collapsed || isMobile) && (
                 <div className="mb-1.5 px-2 text-[10px] font-semibold tracking-wider text-muted-foreground">
-                  {group.title}
+                  {group.title === "RESEARCH LAB" && isGuided ? "ADVANCED TOOLS" : group.title}
                 </div>
               )}
               <div className="space-y-0.5">
